@@ -492,6 +492,24 @@ input, select, textarea, dialog, body.claro dialog { background: var(--panel); c
   .sl { min-height: 84px; } .mapa { gap: 3px; } .sl em { font-size: 9px; padding: 2px 4px; }
   main { padding-bottom: 30px; } #aviso { bottom: 16px; }
 }
+
+body, button, input, select, textarea, #clk, .num { font-family: 'Segoe UI', system-ui, sans-serif; }
+h1, h2, h3, h4, .diario { font-family: Georgia, serif; letter-spacing: 0; }
+main { max-width: none; width: 100%; margin: 0; padding: 12px 16px 30px; }
+.app-nav { padding: 8px 16px; }
+.kpi-grid { margin-bottom: 12px; gap: 10px; }
+button.kpi-card { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; padding: 10px 14px; }
+.kpi-num { grid-column: 1; grid-row: 1 / 3; }
+.palco-cine { background: linear-gradient(rgba(22,17,29,.55), rgba(22,17,29,.8)), url(cinema.svg) center / cover; color: #F7F1E8; --tx: #F7F1E8; --mu: #d5c9e0; --al: #FFC66D; --ok: #A8D4AF; --cy: #C4A7FF; --bd: #6b5680; --panel: rgba(38,28,48,.86); }
+.palco-cine .btn { color: var(--tx); } .palco-cine .btn.p { color: #16111D; }
+.palco { grid-template-columns: minmax(0, 1fr) clamp(260px, 22vw, 380px); gap: 12px; }
+.mapa { grid-template-rows: 1fr auto 1fr; align-content: stretch; }
+.sl { min-height: 112px; color: var(--tx); } .sl.al { color: var(--al); } .sl.ok { color: var(--ok); }
+.detalhe { background: var(--panel); color: var(--tx); gap: 6px; padding: 12px; } .detalhe.al { color: var(--tx); } .detalhe.al > strong { color: var(--al); }
+.it .no { color: var(--mu); }
+.resumo { margin-top: 10px; }
+@media (max-width: 900px) { .palco { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .sl { min-height: 84px; } button.kpi-card { display: flex; } }
 </style>
 </head>
 <body>
@@ -704,12 +722,13 @@ function render() {
     const nFeitos = R.filter(x => ST[x.t] && /Conclu|Resolv/.test(x.status) && x.hist?.at(-1)?.q.startsWith(H)).length;
     const linha = [];
     of('exp').forEach(x => { if (x.inicio.startsWith(H)) linha.push([x.inicio, 'Entrada registrada', 'Expediente aberto.']); if (x.fim?.startsWith(H)) linha.push([x.fim, 'Saída registrada', 'Expediente encerrado.']); });
-    of('insp').filter(x => x.data === H).forEach(x => linha.push([x.q || H + 'T00:00', 'Inspeção · ' + x.sala, nome(salaInfo(x.sala))]));
+    of('insp').filter(x => x.data === H).forEach(x => linha.push([x.q || H, 'Inspeção · ' + x.sala, nome(salaInfo(x.sala))]));
     R.filter(x => ST[x.t]).forEach(x => (x.hist || []).filter(h => h.q.startsWith(H)).forEach(h => linha.push([h.q, (x.t === 'ticket' ? 'Ticket' : 'Tarefa') + ' · ' + h.s, x.titulo + ' (' + x.sala + ')'])));
     linha.sort((a, b) => a[0].localeCompare(b[0]));
     const novos = `<button class="btn p" data-new="ticket">+ Novo ticket</button><button class="btn p" data-new="tarefa">+ Nova tarefa</button>`;
     h = `
-      <section class="quadro">
+      <div class="kpi-grid">${kpis.map(([l, v, sub, go, f]) => `<button class="kpi-card" data-v="${go}" data-f="${f}"><span class="kpi-label">${l}</span><span class="kpi-num">${v}</span><span class="kpi-sub">${sub}</span></button>`).join('')}</div>
+      <section class="quadro palco-cine">
         <h3 class="titulo">Mapa das salas <small id="clk">${nowSec()}</small></h3>
         <div class="palco">
           <div class="mapa">
@@ -733,12 +752,10 @@ function render() {
         </section>
         <section class="quadro">
           <h3 class="titulo">Linha do tempo do expediente</h3>
-          <ol class="tempo">${linha.map(([q, t, d]) => `<li><time>${q.slice(11)}</time><div><b>${esc(t)}</b><small>${esc(d)}</small></div></li>`).join('') || '<li><div><small>Nada registrado hoje. Inicie o expediente para começar.</small></div></li>'}</ol>
+          <ol class="tempo">${linha.map(([q, t, d]) => `<li><time>${q.slice(11) || '--:--'}</time><div><b>${esc(t)}</b><small>${esc(d)}</small></div></li>`).join('') || '<li><div><small>Nada registrado hoje. Inicie o expediente para começar.</small></div></li>'}</ol>
           <div class="bar" style="margin:0">${novos}<button class="btn" data-exp>${e ? '□ Encerrar expediente' : '▶ Iniciar expediente'}</button></div>
         </section>
       </div>
-      <div class="sec-head"><h3>KPI Dashboard</h3></div>
-      <div class="kpi-grid">${kpis.map(([l, v, sub, go, f]) => `<button class="kpi-card" data-v="${go}" data-f="${f}"><span class="kpi-label">${l}</span><span class="kpi-num">${v}</span><span class="kpi-sub">${sub}</span></button>`).join('')}</div>
       <div class="sec-head"><h3>Tarefas para hoje</h3></div>
       <div class="task-list">${(hojeLista.length ? hojeLista : ab.slice(0, 5)).map(taskRow).join('') || '<div class="widget">Nenhuma tarefa pendente.</div>'}</div>`;
   } else if (ST[V]) {
@@ -768,7 +785,7 @@ function render() {
   } else if (V === 'rel') {
     h = `<div class="page-head"><h2>Relatório Diário</h2></div>
       <div class="bar"><input type="date" id="rd" value="${hj()}" style="flex:1;max-width:220px"><button class="btn p" data-ger>Gerar relatório do dia</button></div>
-      <textarea id="rt" rows="18" style="width:100%;font-family:monospace;font-size:12.5px"></textarea>
+      <textarea id="rt" rows="18" style="width:100%;font-size:12.5px"></textarea>
       <div class="bar" style="margin-top:12px"><button class="btn" data-rel="copiar">Copiar</button><button class="btn" data-rel="baixar">Baixar TXT</button><button class="btn" data-rel="enviar">Compartilhar</button></div>`;
   } else {
     h = `<div class="page-head"><h2>Ajustes e Backup</h2></div>
