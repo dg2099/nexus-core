@@ -425,6 +425,27 @@ dialog label > input, dialog label > select, dialog label > textarea, dialog tex
   #clk { font-size: 32px; }
   .hero { padding: 16px; }
 }
+button.kpi-card { text-align: left; cursor: pointer; justify-content: flex-start; gap: 6px; }
+.kpi-label { font-size: 13px; text-transform: none; letter-spacing: 0; }
+.kpi-num { font-size: 34px; color: var(--tx); }
+.tela { height: 9px; margin: 0 12px; border-top: 3px solid var(--cy); border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
+.salas-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.itens { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; font-size: 11.5px; }
+.itens span { display: flex; align-items: center; gap: 5px; }
+.itens i { width: 17px; height: 17px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; color: #fff; background: #64748b; flex: none; }
+.itens .ok i { background: #15803d; } .itens .al i { background: #b45309; } .itens .cr i { background: #b91c1c; }
+.cal-grid button.m { background: var(--m); color: #fff; }
+.cal-grid button.m i { color: #fff; }
+.cal-grid button.p, .cal-grid button.on { outline: 3px solid var(--cy); }
+.cal-grid em { font-style: normal; font-size: 10px; font-weight: 700; max-width: 100%; overflow: hidden; }
+.btn.marca { border: 2px solid var(--m); border-left-width: 12px; }
+body.claro { --mu: #475569; --cy: #0369a1; --ok: #15803d; --al: #92400e; --cr: #b91c1c; }
+body.claro .hero { background: #fff; border-color: #bae6fd; }
+body.claro .pill.Crítica, body.claro .pill.Alta, body.claro .btn.danger { color: #b91c1c; }
+body.claro .pill.Média { color: #92400e; }
+body.claro .btn.p { color: #fff; }
+body.claro .sala-tag, body.claro .nav-btn:hover, body.claro .mini-cal button:hover { background-color: #e2e8f0; }
+body.claro .cal-grid button.p:not(.m) { color: #fff; }
 </style>
 </head>
 <body>
@@ -441,7 +462,9 @@ const nowSec = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4)
 const hj = () => now().slice(0, 10);
 const br = s => s ? s.slice(0, 10).split('-').reverse().join('/') + (s[10] ? ' ' + s.slice(11) : '') : '';
 const ST = { tarefa: ['Não iniciada', 'Em andamento', 'Aguardando', 'Concluída', 'Cancelada'], ticket: ['Aberto', 'Em andamento', 'Aguardando', 'Resolvido', 'Cancelado'] };
-const CHK = ['Limpeza do projetor', 'Verificação geral do projetor', 'Imagem', 'Vídeo', 'Áudio', 'Cabos', 'Conexões', 'Rosetas', 'Fios', 'Propagandas', 'Publicidade', 'Legendas', 'Inspeção geral da sala'];
+const CHK = ['Ar-condicionado', 'Projetor', 'Iluminação', 'Áudio', 'Vídeo', 'Legendas'];
+const DIAS = { Folga: '#15803d', Falta: '#b91c1c', Treinamento: '#7e22ce', 'Férias': '#b45309' };
+const marca = d => get('dia-' + d)?.status;
 const OP = ['Não verificado', 'Conforme', 'Com problema', 'Pendente', 'Não aplicável'];
 const SALAS = [1, 2, 3, 4, 5, 6, 7].map(n => 'Sala 0' + n);
 
@@ -504,6 +527,13 @@ function gaugeSVG(pct, color) {
   </svg>`;
 }
 
+function salaCard(s, extra = '') {
+  const a = salaInfo(s);
+  return `<div class="sala-card" data-insp="${s}"><div class="tela"></div>
+    <div class="sala-top"><b>${s}</b><span class="sala-state ${a.cls}">${a.label}</span></div>
+    <div class="itens">${CHK.map(c => { const v = a.i?.itens?.[c] || 'Não verificado'; const k = v === 'Conforme' ? 'ok' : v === 'Com problema' ? 'cr' : v === 'Pendente' ? 'al' : 'no'; return `<span class="${k}" title="${v}"><i>${{ ok: '✓', cr: '✕', al: '!', no: '–' }[k]}</i>${c}</span>`; }).join('')}</div>
+    <div class="sala-meta">${a.meta}</div>${extra}</div>`;
+}
 function sparkSVG(color, pts) {
   const id = 'sg' + color.replace('#','');
   return `<svg class="spark" viewBox="0 0 64 28" preserveAspectRatio="none">
@@ -532,12 +562,12 @@ function taskRow(x) {
 
 function renderRight() {
   const y = mes.getFullYear(), m = mes.getMonth();
-  const todos = R.filter(x => x.t !== 'cfg');
+  const todos = R.filter(x => x.t !== 'cfg' && x.t !== 'dia');
   const hasDay = d => todos.some(x => x.t === 'exp' ? x.inicio.startsWith(d) : x.data === d);
   let cal = ['D','S','T','Q','Q','S','S'].map(d => `<span class="dw">${d}</span>`).join('') + '<span></span>'.repeat(new Date(y, m, 1).getDay());
   for (let i = 1; i <= new Date(y, m + 1, 0).getDate(); i++) {
     const d = `${y}-${String(m + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`;
-    cal += `<button data-dia-jump="${d}" class="${d === hj() ? 'today' : ''} ${hasDay(d) ? 'has' : ''}">${i}</button>`;
+    cal += `<button data-dia-jump="${d}" title="${marca(d) || ''}" style="${marca(d) ? 'background:' + DIAS[marca(d)] + ';color:#fff' : ''}" class="${d === hj() ? 'today' : ''} ${hasDay(d) ? 'has' : ''}">${i}</button>`;
   }
   const acts = [];
   of('insp').forEach(x => acts.push({ dt: x.data, ico: '▣', t: x.sala + ' inspecionada', s: br(x.data) }));
@@ -586,11 +616,14 @@ function render() {
   let h = '';
 
   if (V === 'painel') {
+    const tar = of('tarefa'), atras = [...tk, ...tar].filter(x => !fim(x) && x.data < hj());
+    const feitos = [...tk, ...tar].filter(x => /Conclu|Resolv/.test(x.status) && x.hist?.at(-1)?.q.startsWith(hj()));
+    const n = (a, st) => a.filter(x => x.status === st).length;
     const kpis = [
-      { l: 'Tickets Abertos', n: tk.filter(x => x.status === 'Aberto').length, sub: 'Em Aberto', col: '#00D9FF', ico: '▤', pts: '0,22 14,19 28,23 42,14 64,9' },
-      { l: 'Em Andamento', n: tk.filter(x => x.status === 'Em andamento').length, sub: 'Em Andamento', col: '#087BFF', ico: '◷', pts: '0,20 16,17 30,21 48,11 64,7' },
-      { l: 'Aguardando', n: tk.filter(x => x.status === 'Aguardando').length, sub: 'Aguardando', col: '#F59E0B', ico: '⧗', pts: '0,18 18,22 34,15 50,19 64,13' },
-      { l: 'Resolvidos', n: tk.filter(x => x.status === 'Resolvido').length, sub: 'Resolvidos', col: '#22C55E', ico: '↗', pts: '0,24 16,20 32,16 48,12 64,6' }
+      ['Tickets em aberto', tk.filter(x => !fim(x)).length, `${n(tk, 'Aberto')} novos, ${n(tk, 'Em andamento')} em andamento, ${n(tk, 'Aguardando')} aguardando`, 'ticket', 'Ativos'],
+      ['Tarefas pendentes', ab.length, `${n(tar, 'Não iniciada')} a iniciar, ${n(tar, 'Em andamento')} em andamento`, 'tarefa', 'Ativos'],
+      ['Atrasados', atras.length, 'Tarefas e tickets com prazo vencido', atras.some(x => x.t === 'tarefa') || !atras.length ? 'tarefa' : 'ticket', 'Ativos'],
+      ['Concluídos hoje', feitos.length, 'Tarefas e tickets finalizados', feitos.some(x => x.t === 'tarefa') || !feitos.length ? 'tarefa' : 'ticket', 'Todos']
     ];
     const hojeLista = ab.filter(x => x.data <= hj());
     h = `
@@ -606,34 +639,10 @@ function render() {
         </div>
       </div>
 
-      <div class="sec-head"><h3>KPI Dashboard</h3><small style="color:var(--mu)">${ab.filter(x => x.data < hj()).length} tarefa(s) atrasada(s)</small></div>
-      <div class="kpi-grid">
-        ${kpis.map(k => `<div class="kpi-card">
-          <div class="kpi-top"><span class="kpi-label">${k.l}</span><span class="kpi-ico">${k.ico}</span></div>
-          <div class="kpi-body">
-            <div><div class="kpi-num" style="color:${k.col}">${k.n}</div><div class="kpi-sub">${k.sub}</div></div>
-            ${sparkSVG(k.col, k.pts)}
-          </div>
-        </div>`).join('')}
-      </div>
-
-      <div class="sec-head"><h3>Salas de Cinema</h3><button class="link" data-v="salas">Ver todas →</button></div>
-      <div class="salas-grid">
-        ${SALAS.map((s, idx) => {
-          const a = salaInfo(s);
-          return `<div class="sala-card" data-insp="${s}">
-            <div class="sala-top"><b>${s}</b><span class="sala-tag">#${11 + idx}</span></div>
-            <div class="sala-bottom">
-              <div>
-                <div class="sala-state ${a.cls}">${a.cls === 'ok' ? '●' : a.cls === 'no' ? '○' : '⚠'} ${a.label}</div>
-                <div class="sala-meta">${a.meta}</div>
-              </div>
-              ${gaugeSVG(a.pct, a.color)}
-            </div>
-          </div>`;
-        }).join('')}
-      </div>
-
+      <div class="sec-head"><h3>KPI Dashboard</h3><small style="color:var(--mu)">Toque em um número para abrir a lista</small></div>
+      <div class="kpi-grid">${kpis.map(([l, v, sub, go, f]) => `<button class="kpi-card" data-v="${go}" data-f="${f}"><span class="kpi-label">${l}</span><span class="kpi-num">${v}</span><span class="kpi-sub">${sub}</span></button>`).join('')}</div>
+      <div class="sec-head"><h3>Salas: ${SALAS.filter(s => ult(s)?.data === hj()).length} de ${SALAS.length} inspecionadas hoje</h3><button class="link" data-v="salas">Ver todas →</button></div>
+      <div class="salas-grid">${SALAS.map(s => salaCard(s)).join('')}</div>
       <div class="sec-head"><h3>Tarefas Ativas & Hoje</h3><button class="link" data-v="tarefa">Ver tarefas →</button></div>
       <div class="task-list">
         ${(hojeLista.length ? hojeLista : ab.slice(0, 5)).map(taskRow).join('') || '<div class="sala-card" style="cursor:default;color:var(--mu)">Tudo em dia! Use <b>+ Nova Tarefa</b> ou <b>+ Novo Ticket</b> para registrar algo.</div>'}
@@ -649,30 +658,18 @@ function render() {
     let g = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(d => `<div class="dw">${d}</div>`).join('') + '<span></span>'.repeat(new Date(y, m, 1).getDay());
     for (let i = 1; i <= new Date(y, m + 1, 0).getDate(); i++) {
       const d = `${y}-${String(m + 1).padStart(2, '0')}-${String(i).padStart(2, '0')}`, n = em(d).length;
-      g += `<button data-dia="${d}" class="${d === dia ? 'p' : d === hj() ? 'on' : ''}">${i}<i>${n ? '● ' + n : '&nbsp;'}</i></button>`;
+      const st = marca(d);
+      g += `<button data-dia="${d}" class="${d === dia ? 'p' : d === hj() ? 'on' : ''} ${st ? 'm' : ''}" style="${st ? '--m:' + DIAS[st] : ''}">${i}${st ? `<em>${st}</em>` : ''}<i>${n ? '● ' + n : '&nbsp;'}</i></button>`;
     }
     h = `<div class="page-head"><h2>${mes.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</h2><div class="bar" style="margin:0"><button class="btn" data-mes="-1">‹ Anterior</button><button class="btn" data-mes="1">Próximo ›</button><select id="fsala">${['Todas', ...SALAS, 'ATMs'].map(o => `<option ${o === fsala ? 'selected' : ''}>${o}</option>`).join('')}</select></div></div>
       <div class="cal-grid">${g}</div>
       <div class="sec-head"><h3>${br(dia)}</h3><button class="btn p sm" data-agendar>+ Agendar neste dia</button></div>
+      <div class="bar"><span>Marcar o dia:</span>${Object.entries(DIAS).map(([k, cor]) => `<button class="btn sm marca" style="--m:${cor}" data-marca="${k}">${marca(dia) === k ? '✓ ' : ''}${k}</button>`).join('')}<button class="btn sm" data-marca="">Limpar</button></div>
       <div class="task-list">${em(dia).map(x => ST[x.t] ? taskRow(x) : `<div class="task-row"><div class="task-ico">▣</div><div class="task-main"><b>${x.t === 'insp' ? 'Inspeção da ' + x.sala : 'Expediente ' + br(x.inicio) + (x.fim ? ' até ' + br(x.fim) : ' (aberto)')}</b></div></div>`).join('') || '<div class="sala-card" style="cursor:default;color:var(--mu)">Dia livre.</div>'}</div>`;
   } else if (V === 'salas') {
     h = `<div class="page-head"><h2>Salas de Cinema</h2></div>
       <div class="salas-grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">
-        ${SALAS.map((s, idx) => {
-          const a = salaInfo(s);
-          return `<div class="sala-card" style="cursor:default">
-            <div class="sala-top"><b>${s}</b><span class="sala-tag">#${11 + idx}</span></div>
-            <div class="sala-bottom">
-              <div><div class="sala-state ${a.cls}">${a.label}</div><div class="sala-meta">Cap.: ${esc(c.cap[s] || 'não informada')} · ${a.meta}</div></div>
-              ${gaugeSVG(a.pct, a.color)}
-            </div>
-            <div class="bar" style="margin:6px 0 0;gap:6px">
-              <button class="btn p sm" style="flex:1" data-insp="${s}">Inspecionar</button>
-              ${a.p.length ? `<button class="btn danger sm" data-tk="${s}">Ticket</button>` : ''}
-              <button class="btn sm" data-cap="${s}">Cap.</button>
-            </div>
-          </div>`;
-        }).join('')}
+        ${SALAS.map(s => salaCard(s, `<div class="sala-meta">Capacidade: ${esc(c.cap[s] || 'não informada')}</div><div class="bar" style="margin:0"><button class="btn p sm" data-insp="${s}">Inspecionar</button>${salaInfo(s).p.length ? `<button class="btn danger sm" data-tk="${s}">Abrir ticket</button>` : ''}<button class="btn sm" data-cap="${s}">Capacidade</button></div>`)).join('')}
       </div>`;
   } else if (V === 'rel') {
     h = `<div class="page-head"><h2>Relatório Diário</h2></div>
@@ -720,17 +717,18 @@ function relatorio(d) {
   const sec = (t, a) => a.length ? `\n${t}\n${a.map(x => '- ' + x).join('\n')}\n` : '';
   const nome = x => `${x.num ? x.num + ' ' : ''}${x.titulo} (${x.sala})`, diaF = x => (x.hist || []).filter(h => h.q.startsWith(d)), reg = R.filter(x => ST[x.t] && diaF(x).length), I = of('insp').filter(x => x.data === d);
   const linha = x => nome(x) + ': ' + diaF(x).map(h => h.q.slice(11) + ' ' + h.s + (h.n ? ', ' + h.n : '')).join('; ');
-  return 'RELATÓRIO DIÁRIO ' + br(d) + '\n' + sec('EXPEDIENTE', of('exp').filter(x => x.inicio.startsWith(d)).map(x => 'Entrada ' + x.inicio.slice(11) + ', saída ' + (x.fim ? br(x.fim) : 'não registrada') + (x.obs ? '. ' + x.obs : ''))) + sec('TAREFAS', reg.filter(x => x.t === 'tarefa').map(linha)) + sec('TICKETS MOVIMENTADOS', reg.filter(x => x.t === 'ticket').map(linha)) + sec('INSPEÇÕES', I.map(x => x.sala + ': ' + (CHK.filter(c => x.itens[c] !== 'Não verificado').map(c => c + ' = ' + x.itens[c] + (x.notas[c] ? ' (' + x.notas[c] + ')' : '')).join('; ') || 'nenhum item verificado') + (x.obs ? '. Obs.: ' + x.obs : ''))) + sec('PENDÊNCIAS (situação atual)', R.filter(x => ST[x.t] && !fim(x) && (x.t === 'ticket' || x.data <= d)).map(x => nome(x) + ': ' + x.status)) + sec('PROGRAMADO PARA OS PRÓXIMOS DIAS', of('tarefa').filter(x => !fim(x) && x.data > d).map(x => br(x.data) + ' ' + nome(x)));
+  return 'RELATÓRIO DIÁRIO ' + br(d) + '\n' + sec('SITUAÇÃO DO DIA', marca(d) ? [marca(d)] : []) + sec('EXPEDIENTE', of('exp').filter(x => x.inicio.startsWith(d)).map(x => 'Entrada ' + x.inicio.slice(11) + ', saída ' + (x.fim ? br(x.fim) : 'não registrada') + (x.obs ? '. ' + x.obs : ''))) + sec('TAREFAS', reg.filter(x => x.t === 'tarefa').map(linha)) + sec('TICKETS MOVIMENTADOS', reg.filter(x => x.t === 'ticket').map(linha)) + sec('INSPEÇÕES', I.map(x => x.sala + ': ' + (CHK.filter(c => x.itens[c] && x.itens[c] !== 'Não verificado').map(c => c + ' = ' + x.itens[c] + (x.notas[c] ? ' (' + x.notas[c] + ')' : '')).join('; ') || 'nenhum item verificado') + (x.obs ? '. Obs.: ' + x.obs : ''))) + sec('PENDÊNCIAS (situação atual)', R.filter(x => ST[x.t] && !fim(x) && (x.t === 'ticket' || x.data <= d)).map(x => nome(x) + ': ' + x.status)) + sec('PROGRAMADO PARA OS PRÓXIMOS DIAS', of('tarefa').filter(x => !fim(x) && x.data > d).map(x => br(x.data) + ' ' + nome(x)));
 }
 function baixar(nome, txt) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = nome; a.click(); }
 
 document.addEventListener('click', async ev => {
-  const el = ev.target.closest('[data-v],[data-new],[data-ed],[data-insp],[data-exp],[data-cap],[data-tema],[data-bk],[data-ger],[data-rel],[data-dia],[data-dia-jump],[data-mes],[data-agendar],[data-tk]');
+  const el = ev.target.closest('[data-v],[data-new],[data-ed],[data-insp],[data-exp],[data-cap],[data-tema],[data-bk],[data-ger],[data-rel],[data-dia],[data-dia-jump],[data-mes],[data-agendar],[data-tk],[data-marca]');
   if (!el || !db || el.closest('dialog')) return;
   const d = el.dataset;
-  if (d.v) { V = d.v; q = ''; fs = 'Ativos'; scrollTo(0, 0); render(); return; }
+  if (d.v) { V = d.v; q = ''; fs = d.f || 'Ativos'; scrollTo(0, 0); render(); return; }
   if (d.dia) { dia = d.dia; render(); return; }
   if (d.diaJump) { dia = d.diaJump; V = 'agenda'; render(); return; }
+  if ('marca' in d) { put({ id: 'dia-' + dia, t: 'dia', d: dia, status: d.marca }); return; }
   if (d.mes) { mes = new Date(mes.getFullYear(), mes.getMonth() + +d.mes, 1); render(); return; }
   if ('agendar' in d) return edit({ t: 'tarefa', data: dia, status: ST.tarefa[0], sala: fsala === 'Todas' ? undefined : fsala });
   if (d.tk) { const a = salaInfo(d.tk); return edit({ t: 'ticket', sala: d.tk, data: hj(), status: 'Aberto', titulo: 'Problema na ' + d.tk + ': ' + a.p.join(', '), desc: a.p.map(c => c + ': ' + a.i.itens[c] + (a.i.notas?.[c] ? ' (' + a.i.notas[c] + ')' : '')).join('\n') }); }
@@ -761,7 +759,7 @@ document.addEventListener('change', async ev => {
   if (ev.target.id !== 'rs' || !ev.target.files[0]) return;
   try {
     const a = JSON.parse(await ev.target.files[0].text());
-    if (!Array.isArray(a) || !a.every(x => x && typeof x.id === 'string' && ['tarefa', 'ticket', 'exp', 'insp', 'cfg'].includes(x.t))) throw 0;
+    if (!Array.isArray(a) || !a.every(x => x && typeof x.id === 'string' && ['tarefa', 'ticket', 'exp', 'insp', 'cfg', 'dia'].includes(x.t))) throw 0;
     if (!confirm('Restaurar ' + a.length + ' registros? Os de mesmo código serão substituídos.')) return;
     await tx(s => a.forEach(x => s.put(x)));
     await load(); alert('Backup restaurado.');
