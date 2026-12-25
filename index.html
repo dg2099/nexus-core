@@ -446,6 +446,52 @@ body.claro .pill.Média { color: #92400e; }
 body.claro .btn.p { color: #fff; }
 body.claro .sala-tag, body.claro .nav-btn:hover, body.claro .mini-cal button:hover { background-color: #e2e8f0; }
 body.claro .cal-grid button.p:not(.m) { color: #fff; }
+
+:root { --bg: #16111D; --bg-grad: #16111D; --panel: #261C30; --panel-solid: #261C30; --panel-2: #261C30; --bd: #473655; --bd-glow: #C4A7FF; --tx: #F7F1E8; --mu: #bcaec8; --cy: #C4A7FF; --bl: #7c55c9; --al: #FFC66D; --ok: #A8D4AF; --cr: #ff9b9b; }
+body.claro { --bg: #F7F1E8; --bg-grad: #F7F1E8; --panel: #fffdf9; --panel-solid: #fffdf9; --panel-2: #fffdf9; --bd: #d8cbe0; --tx: #16111D; --mu: #5a4a68; --cy: #6437b5; --bl: #6437b5; --al: #8a5200; --ok: #25693a; --cr: #a51d1d; }
+body { display: block; }
+.app-nav { position: sticky; top: 0; bottom: auto; width: auto; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--bd); background: var(--panel); }
+.brand { padding: 0 12px 0 0; } .brand small { display: none; }
+.hex { background: #C4A7FF; color: #16111D; box-shadow: none; }
+.nav-btn { width: auto; border-radius: 99px; padding: 7px 13px; }
+.nav-btn.on, body.claro .nav-btn.on { background: #C4A7FF; color: #16111D; box-shadow: none; }
+.nav-footer { margin: 0 0 0 auto; border: 0; padding: 0; flex-wrap: wrap; }
+.pilula { border: 1px solid var(--bd); border-radius: 99px; padding: 5px 12px; font-size: 12px; }
+main { max-width: 1200px; margin: auto; padding-top: 16px; }
+.aside-right { display: none; }
+.btn.p, body.claro .btn.p { background: #C4A7FF; color: #16111D; border-color: #C4A7FF; box-shadow: none; }
+input, select, textarea, dialog, body.claro dialog { background: var(--panel); color: var(--tx); }
+.quadro { background: var(--panel); border: 1px solid var(--bd); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+.titulo { font-size: 18px; margin-bottom: 12px; display: flex; justify-content: space-between; } #clk { font-size: 16px; color: var(--mu); text-shadow: none; }
+.palco { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; }
+.mapa { display: grid; grid-template-columns: repeat(12, 1fr); grid-template-areas: "s0 s0 s0 s0 s1 s1 s1 s1 s2 s2 s2 s2" "c c c c c c c c c c c c" "s3 s3 s3 s4 s4 s4 s5 s5 s5 s6 s6 s6"; gap: 6px; align-content: center; }
+.sl { min-height: 108px; min-width: 0; border: 2px solid var(--bd); border-radius: 12px; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; background: radial-gradient(circle, rgba(128,110,150,.28) 2px, transparent 2.5px) 0 0 / 12px 12px, var(--panel); }
+.sl em { font-style: normal; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--bd); max-width: 96%; }
+.arco { width: 68%; height: 9px; border-top: 3px solid var(--mu); border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
+.sl.al { border-color: #8a6a3a; } .sl.al .arco { border-color: #FFC66D; } .sl.al em { background: #FFC66D; color: #16111D; }
+.sl.ok .arco { border-color: #A8D4AF; } .sl.ok em { background: #A8D4AF; color: #16111D; }
+.sl.sel { border-color: #C4A7FF; box-shadow: 0 0 14px #C4A7FF88; }
+.corredor { grid-area: c; text-align: center; padding: 9px; letter-spacing: .15em; color: var(--mu); border-block: 3px solid var(--bd); }
+.detalhe { border: 1px solid var(--bd); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.detalhe.al { border-color: var(--al); } .detalhe h4 { font-size: 22px; } .detalhe .btn { justify-content: center; }
+.it { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.al { color: var(--al); } .ok { color: var(--ok); } .no { color: var(--mu); }
+.resumo { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; margin-top: 14px; } .acoes { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+.dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.diario { font: 700 30px Georgia, serif; margin-bottom: 10px; }
+.alerta { display: flex; width: 100%; justify-content: space-between; background: transparent; border: 1px solid var(--bd); border-radius: 10px; padding: 9px 12px; margin-bottom: 7px; cursor: pointer; }
+.alerta.sel { border-color: var(--al); } summary { cursor: pointer; margin-bottom: 8px; }
+.tempo { list-style: none; padding: 0; max-height: 240px; overflow: auto; } .tempo li { display: flex; gap: 12px; margin-bottom: 10px; } .tempo small { display: block; color: var(--mu); } .tempo time { color: var(--cy); font-weight: 700; }
+#aviso { position: fixed; right: 16px; bottom: 80px; z-index: 60; background: #C4A7FF; color: #16111D; padding: 11px 16px; border-radius: 10px; font-weight: 700; } #aviso[hidden] { display: none; }
+@media (max-width: 900px) { .palco, .dupla { grid-template-columns: 1fr; } }
+@media (max-width: 720px) {
+  .app-nav { position: static; background: var(--panel); }
+  .brand, .nav-footer { display: flex; }
+  .nav-footer { margin: 8px 0 0; width: 100%; }
+  .nav-btn { flex-direction: row; font-size: 12px; }
+  .sl { min-height: 84px; } .mapa { gap: 3px; } .sl em { font-size: 9px; padding: 2px 4px; }
+  main { padding-bottom: 30px; } #aviso { bottom: 16px; }
+}
 </style>
 </head>
 <body>
@@ -453,6 +499,7 @@ body.claro .cal-grid button.p:not(.m) { color: #fff; }
 <main id="m">Carregando NEXUS CORE…</main>
 <aside class="aside-right" id="ar"></aside>
 <dialog id="d"></dialog>
+<div id="aviso" role="status" hidden></div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -468,7 +515,31 @@ const marca = d => get('dia-' + d)?.status;
 const OP = ['Não verificado', 'Conforme', 'Com problema', 'Pendente', 'Não aplicável'];
 const SALAS = [1, 2, 3, 4, 5, 6, 7].map(n => 'Sala 0' + n);
 
-let db, R = [], V = 'painel';
+let db, R = [], V = 'painel', sala = 'Sala 01', ac;
+const ler = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+const gravar = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } };
+const som = () => ler('nx-som') !== 'off';
+const NOTAS = { clique: [520], salvar: [523, 659, 784], atualizar: [440, 880], ticket: [660, 494], ok: [659, 988], erro: [220, 165] };
+function tocar(k) {
+  if (!som()) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+    NOTAS[k].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.09; o.frequency.value = f; g.gain.setValueAtTime(0.08, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.13); });
+  } catch (_) {}
+}
+function aviso(msg) { const a = $('#aviso'); a.textContent = msg; a.hidden = false; clearTimeout(a.t); a.t = setTimeout(() => a.hidden = true, 3500); }
+async function salvar() {
+  try {
+    if ($('#rt')) gravar('nx-rel', $('#rt').value);
+    await load();
+    const copia = gravar('nx-copia', JSON.stringify(R));
+    tocar('salvar'); aviso(R.length + ' registro(s) salvos às ' + nowSec() + (copia ? '' : ' (sem cópia extra: faça o backup em Ajustes)'));
+  } catch (e) { tocar('erro'); aviso('Não foi possível salvar: ' + e.message); }
+}
+async function atualizar() {
+  try { await load(); await (await navigator.serviceWorker?.getRegistration())?.update(); } catch (_) {}
+  tocar('atualizar'); aviso('Dados atualizados às ' + nowSec());
+}
 let dia = hj(), mes = new Date(), q = '', fs = 'Ativos', fsala = 'Todas';
 
 const of = t => R.filter(x => x.t === t);
@@ -494,8 +565,8 @@ async function load() {
   render();
 }
 async function put(o) {
-  try { await tx(s => s.put(o)); await load(); return true; }
-  catch (e) { alert('Não foi possível salvar: ' + e.message); return false; }
+  try { await tx(s => s.put(o)); await load(); tocar(o.t === 'ticket' ? 'ticket' : /Conclu/.test(o.status) ? 'ok' : 'clique'); return true; }
+  catch (e) { tocar('erro'); alert('Não foi possível salvar: ' + e.message); return false; }
 }
 
 const op = indexedDB.open('meu-controle', 1);
@@ -597,7 +668,7 @@ function render() {
   document.body.className = c.claro ? 'claro' : '';
   const openTk = of('ticket').filter(x => !fim(x)).length;
   const navItems = [
-    ['painel', '◈', 'Painel'],
+    ['painel', '⌂', 'Operações'],
     ['agenda', '▦', 'Calendário'],
     ['tarefa', '✓', 'Tarefas'],
     ['ticket', '⚠', 'Tickets', openTk],
@@ -608,8 +679,7 @@ function render() {
   $('#n').innerHTML = `
     <div class="brand"><div class="hex">N</div><div><h1>NEXUS CORE</h1><small>Meu Controle Técnico</small></div></div>
     ${navItems.map(([k, ic, label, badge]) => `<button class="nav-btn ${V === k ? 'on' : ''}" data-v="${k}"><span class="ico">${ic}</span><span>${label}</span>${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('')}
-    <div class="nav-footer"><div class="avatar">NC</div><div><b>Operação Local</b><small>IndexedDB ativo</small></div></div>`;
-
+    <div class="nav-footer"><span class="pilula">${turno() ? '● Expediente aberto, ' + turno().inicio.slice(11) : '○ Expediente fechado'}</span><button class="btn sm p" data-salvar>Salvar</button><button class="btn sm" data-atualizar>Atualizar</button><button class="btn sm" data-som aria-pressed="${som()}">${som() ? '🔊 Som' : '🔇 Mudo'}</button></div>`;
   const e = turno();
   const ab = of('tarefa').filter(x => !fim(x));
   const tk = of('ticket');
@@ -626,27 +696,51 @@ function render() {
       ['Concluídos hoje', feitos.length, 'Tarefas e tickets finalizados', feitos.some(x => x.t === 'tarefa') || !feitos.length ? 'tarefa' : 'ticket', 'Todos']
     ];
     const hojeLista = ab.filter(x => x.data <= hj());
+    const info = SALAS.map(salaInfo), H = hj();
+    const nome = a => a.cls === 'no' ? 'Sem inspeção' : !a.p.length ? (a.label === 'Conforme' ? 'Conforme' : a.label) : a.p.length > 1 ? a.p.length + ' alertas' : a.p[0] === 'Ar-condicionado' ? 'Climatização' : a.p[0];
+    const tipo = a => a.p.length ? 'al' : a.cls === 'no' ? 'no' : 'ok';
+    const sa = salaInfo(sala), alertas = SALAS.filter((s, i) => info[i].p.length), resto = SALAS.filter(s => !alertas.includes(s));
+    const nInsp = SALAS.filter(s => ult(s)?.data === H).length;
+    const nFeitos = R.filter(x => ST[x.t] && /Conclu|Resolv/.test(x.status) && x.hist?.at(-1)?.q.startsWith(H)).length;
+    const linha = [];
+    of('exp').forEach(x => { if (x.inicio.startsWith(H)) linha.push([x.inicio, 'Entrada registrada', 'Expediente aberto.']); if (x.fim?.startsWith(H)) linha.push([x.fim, 'Saída registrada', 'Expediente encerrado.']); });
+    of('insp').filter(x => x.data === H).forEach(x => linha.push([x.q || H + 'T00:00', 'Inspeção · ' + x.sala, nome(salaInfo(x.sala))]));
+    R.filter(x => ST[x.t]).forEach(x => (x.hist || []).filter(h => h.q.startsWith(H)).forEach(h => linha.push([h.q, (x.t === 'ticket' ? 'Ticket' : 'Tarefa') + ' · ' + h.s, x.titulo + ' (' + x.sala + ')'])));
+    linha.sort((a, b) => a[0].localeCompare(b[0]));
+    const novos = `<button class="btn p" data-new="ticket">+ Novo ticket</button><button class="btn p" data-new="tarefa">+ Nova tarefa</button>`;
     h = `
-      <div class="hero">
-        <div>
-          <div id="clk">${nowSec()}</div>
-          <div class="hero-sub"><span class="dot ${e ? '' : 'off'}"></span>${e ? 'Expediente aberto · Entrada ' + br(e.inicio) : 'Expediente fechado'} · ${br(hj())}</div>
+      <section class="quadro">
+        <h3 class="titulo">Mapa das salas <small id="clk">${nowSec()}</small></h3>
+        <div class="palco">
+          <div class="mapa">
+            ${SALAS.map((s, i) => `<button class="sl ${tipo(info[i])} ${s === sala ? 'sel' : ''}" style="grid-area:s${i}" data-sala="${s}" aria-pressed="${s === sala}"><span class="arco"></span><b>${s}</b><em>${info[i].p.length ? '⚠ ' : tipo(info[i]) === 'ok' ? '✓ ' : ''}${nome(info[i])}</em></button>`).join('')}
+            <div class="corredor">Corredor</div>
+          </div>
+          <div class="detalhe ${tipo(sa)}">
+            <h4>${sala}</h4><strong>${nome(sa)}</strong>
+            <button class="btn p" data-insp="${sala}">Inspecionar</button>
+            <button class="btn" data-tk="${sala}">Abrir ticket</button>
+            ${CHK.map(c => { const v = sa.i?.itens?.[c] || 'Não verificado'; return `<div class="it"><span>${c}</span><span class="${v === 'Conforme' ? 'ok' : /problema|Pendente/.test(v) ? 'al' : 'no'}">${v === 'Conforme' ? '✓ OK' : v}</span></div>`; }).join('')}
+          </div>
         </div>
-        <div class="bar" style="margin:0">
-          <button class="btn ${e ? 'danger' : 'p'}" data-exp>${e ? '⊗ Encerrar Expediente' : '▶ Iniciar Expediente'}</button>
-          <button class="btn p" data-new="ticket">+ Novo Ticket</button>
-          <button class="btn p" data-new="tarefa">+ Nova Tarefa</button>
-        </div>
+        <div class="resumo"><span>${nInsp}/7 inspecionadas</span><span class="al">⚠ ${alertas.length} sala(s) em alerta</span><span class="ok">✓ ${nFeitos} concluído(s) hoje</span><span class="acoes">${novos}</span></div>
+      </section>
+      <div class="dupla">
+        <section class="quadro">
+          <small>${br(H)}</small><h2 class="diario">Diário de turno</h2>
+          ${alertas.map(s => `<button class="alerta ${s === sala ? 'sel' : ''}" data-sala="${s}"><span>⚠ <b>${s}</b> · ${nome(salaInfo(s))}</span><span>→</span></button>`).join('')}
+          <details><summary>${resto.length} sala(s) sem alerta</summary>${resto.map(s => `<button class="alerta" data-sala="${s}"><span><b>${s}</b> · ${nome(salaInfo(s))}</span><span>→</span></button>`).join('')}</details>
+        </section>
+        <section class="quadro">
+          <h3 class="titulo">Linha do tempo do expediente</h3>
+          <ol class="tempo">${linha.map(([q, t, d]) => `<li><time>${q.slice(11)}</time><div><b>${esc(t)}</b><small>${esc(d)}</small></div></li>`).join('') || '<li><div><small>Nada registrado hoje. Inicie o expediente para começar.</small></div></li>'}</ol>
+          <div class="bar" style="margin:0">${novos}<button class="btn" data-exp>${e ? '□ Encerrar expediente' : '▶ Iniciar expediente'}</button></div>
+        </section>
       </div>
-
-      <div class="sec-head"><h3>KPI Dashboard</h3><small style="color:var(--mu)">Toque em um número para abrir a lista</small></div>
+      <div class="sec-head"><h3>KPI Dashboard</h3></div>
       <div class="kpi-grid">${kpis.map(([l, v, sub, go, f]) => `<button class="kpi-card" data-v="${go}" data-f="${f}"><span class="kpi-label">${l}</span><span class="kpi-num">${v}</span><span class="kpi-sub">${sub}</span></button>`).join('')}</div>
-      <div class="sec-head"><h3>Salas: ${SALAS.filter(s => ult(s)?.data === hj()).length} de ${SALAS.length} inspecionadas hoje</h3><button class="link" data-v="salas">Ver todas →</button></div>
-      <div class="salas-grid">${SALAS.map(s => salaCard(s)).join('')}</div>
-      <div class="sec-head"><h3>Tarefas Ativas & Hoje</h3><button class="link" data-v="tarefa">Ver tarefas →</button></div>
-      <div class="task-list">
-        ${(hojeLista.length ? hojeLista : ab.slice(0, 5)).map(taskRow).join('') || '<div class="sala-card" style="cursor:default;color:var(--mu)">Tudo em dia! Use <b>+ Nova Tarefa</b> ou <b>+ Novo Ticket</b> para registrar algo.</div>'}
-      </div>`;
+      <div class="sec-head"><h3>Tarefas para hoje</h3></div>
+      <div class="task-list">${(hojeLista.length ? hojeLista : ab.slice(0, 5)).map(taskRow).join('') || '<div class="widget">Nenhuma tarefa pendente.</div>'}</div>`;
   } else if (ST[V]) {
     h = `<div class="page-head"><h2>${V === 'ticket' ? 'Tickets de Serviço' : 'Tarefas Técnicas'}</h2><button class="btn p" data-new="${V}">+ Novo</button></div>
       <div class="bar"><input id="q" placeholder="Buscar título, sala, número…" value="${esc(q)}" style="flex:1;min-width:200px"><select id="fs">${['Ativos', 'Todos', ...ST[V]].map(o => `<option ${o === fs ? 'selected' : ''}>${o}</option>`).join('')}</select></div>
@@ -683,11 +777,13 @@ function render() {
         <div style="display:flex;flex-direction:column;gap:10px">
           <button class="btn p" data-bk>Exportar Backup (.json)</button>
           <label style="font-size:12px;color:var(--mu)">Restaurar Backup (.json)<input type="file" id="rs" accept=".json" style="width:100%;margin-top:6px"></label>
+          <button class="btn" data-volta>Restaurar último salvamento</button>
           <button class="btn" data-tema>Alternar Tema Claro / Escuro</button>
         </div>
       </div>`;
   }
   $('#m').innerHTML = h;
+  if ($('#rt')) $('#rt').value = ler('nx-rel') || '';
   renderRight();
 }
 
@@ -711,7 +807,7 @@ function edit(o) {
 }
 function inspec(s) {
   const id = 'insp-' + hj() + s, o = get(id) || { id, t: 'insp', sala: s, data: hj(), itens: {}, notas: {} };
-  modal(`<h3>Inspeção · ${s}</h3>${CHK.map((c, i) => `<label>${c}${sel('i' + i, OP, o.itens[c])}<input name="o${i}" placeholder="Observação" value="${esc(o.notas[c])}"></label>`).join('')}${area('Observações e pendências', 'obs', o.obs)}`, f => put({ ...o, obs: f.obs, itens: Object.fromEntries(CHK.map((c, i) => [c, f['i' + i]])), notas: Object.fromEntries(CHK.map((c, i) => [c, f['o' + i]])) }));
+  modal(`<h3>Inspeção · ${s}</h3>${CHK.map((c, i) => `<label>${c}${sel('i' + i, OP, o.itens[c])}<input name="o${i}" placeholder="Observação" value="${esc(o.notas[c])}"></label>`).join('')}${area('Observações e pendências', 'obs', o.obs)}`, f => put({ ...o, q: now(), obs: f.obs, itens: Object.fromEntries(CHK.map((c, i) => [c, f['i' + i]])), notas: Object.fromEntries(CHK.map((c, i) => [c, f['o' + i]])) }));
 }
 function relatorio(d) {
   const sec = (t, a) => a.length ? `\n${t}\n${a.map(x => '- ' + x).join('\n')}\n` : '';
@@ -722,16 +818,21 @@ function relatorio(d) {
 function baixar(nome, txt) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = nome; a.click(); }
 
 document.addEventListener('click', async ev => {
-  const el = ev.target.closest('[data-v],[data-new],[data-ed],[data-insp],[data-exp],[data-cap],[data-tema],[data-bk],[data-ger],[data-rel],[data-dia],[data-dia-jump],[data-mes],[data-agendar],[data-tk],[data-marca]');
+  const el = ev.target.closest('[data-v],[data-new],[data-ed],[data-insp],[data-exp],[data-cap],[data-tema],[data-bk],[data-ger],[data-rel],[data-dia],[data-dia-jump],[data-mes],[data-agendar],[data-tk],[data-marca],[data-sala],[data-salvar],[data-atualizar],[data-som],[data-volta]');
   if (!el || !db || el.closest('dialog')) return;
   const d = el.dataset;
   if (d.v) { V = d.v; q = ''; fs = d.f || 'Ativos'; scrollTo(0, 0); render(); return; }
+  if (d.sala) { sala = d.sala; tocar('clique'); render(); return; }
+  if ('salvar' in d) return salvar();
+  if ('atualizar' in d) return atualizar();
+  if ('som' in d) { gravar('nx-som', som() ? 'off' : 'on'); render(); tocar('clique'); return; }
+  if ('volta' in d) { const c = JSON.parse(ler('nx-copia') || 'null'); if (!c) return aviso('Ainda não há salvamento.'); if (!confirm('Voltar ' + c.length + ' registro(s) ao último salvamento?')) return; await tx(s => c.forEach(x => s.put(x))); await load(); return aviso('Último salvamento restaurado.'); }
   if (d.dia) { dia = d.dia; render(); return; }
   if (d.diaJump) { dia = d.diaJump; V = 'agenda'; render(); return; }
   if ('marca' in d) { put({ id: 'dia-' + dia, t: 'dia', d: dia, status: d.marca }); return; }
   if (d.mes) { mes = new Date(mes.getFullYear(), mes.getMonth() + +d.mes, 1); render(); return; }
   if ('agendar' in d) return edit({ t: 'tarefa', data: dia, status: ST.tarefa[0], sala: fsala === 'Todas' ? undefined : fsala });
-  if (d.tk) { const a = salaInfo(d.tk); return edit({ t: 'ticket', sala: d.tk, data: hj(), status: 'Aberto', titulo: 'Problema na ' + d.tk + ': ' + a.p.join(', '), desc: a.p.map(c => c + ': ' + a.i.itens[c] + (a.i.notas?.[c] ? ' (' + a.i.notas[c] + ')' : '')).join('\n') }); }
+  if (d.tk) { const a = salaInfo(d.tk); return edit({ t: 'ticket', sala: d.tk, data: hj(), status: 'Aberto', titulo: 'Problema na ' + d.tk + (a.p.length ? ': ' + a.p.join(', ') : ''), desc: a.p.map(c => c + ': ' + a.i.itens[c] + (a.i.notas?.[c] ? ' (' + a.i.notas[c] + ')' : '')).join('\n') }); }
   if (d.new) return edit({ t: d.new, data: hj(), status: ST[d.new][0] });
   if (d.ed) return edit(get(d.ed));
   if (d.insp) return inspec(d.insp);
@@ -751,6 +852,7 @@ document.addEventListener('click', async ev => {
 
 document.addEventListener('input', ev => {
   const t = ev.target;
+  if (t.id === 'rt') gravar('nx-rel', t.value);
   if (t.id === 'q') { q = t.value; $('#lst').innerHTML = filtrados().map(taskRow).join('') || '<div class="sala-card" style="cursor:default;color:var(--mu)">Nenhum registro encontrado.</div>'; }
   if (t.id === 'fs') { fs = t.value; $('#lst').innerHTML = filtrados().map(taskRow).join('') || '<div class="sala-card" style="cursor:default;color:var(--mu)">Nenhum registro encontrado.</div>'; }
   if (t.id === 'fsala') { fsala = t.value; render(); }
