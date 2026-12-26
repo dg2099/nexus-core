@@ -886,7 +886,7 @@ function render() {
       </div>`;
   } else if (V === 'rel') {
     h = `<div class="page-head"><h2>Relatório Diário</h2></div>
-      <div class="bar"><input type="date" id="rd" value="${hj()}" style="flex:1;max-width:220px"><button class="btn p" data-ger>Gerar relatório do dia</button></div>
+      <div class="bar"><input type="date" id="rd" value="${rdata || hj()}" style="flex:1;max-width:220px"><button class="btn p" data-ger>Gerar relatório do dia</button></div>
       <div class="cupom"><textarea id="rt" rows="12" wrap="off" spellcheck="false" aria-label="Relatório" placeholder="Toque em Gerar relatório do dia"></textarea></div>
       <div class="bar" style="margin-top:12px"><button class="btn" data-rel="copiar">Copiar</button><button class="btn" data-rel="baixar">Baixar TXT</button><button class="btn" data-rel="enviar">Compartilhar</button><button class="btn" data-rel="imprimir">Imprimir / PDF</button></div>`;
   } else {
@@ -904,7 +904,8 @@ function render() {
   $('#m').innerHTML = h;
   document.body.classList.toggle('op', V === 'painel');
   const sub = $('.brand small'); if (sub && V === 'painel') sub.textContent = '● Central HUD • Ativa';
-  if ($('#rt')) mostrarCupom(ler('nx-rel') || '');
+  if ($('#rt')) mostrarCupom(rdata ? relatorio(rdata) : ler('nx-rel') || relatorio(hj()));
+  if ($('#rd') && !rdata) { const m = $('#rt').value.match(/Data \.+ (\d\d)\/(\d\d)\/(\d{4})/); if (m) $('#rd').value = `${m[3]}-${m[2]}-${m[1]}`; }
   renderRight();
 }
 
@@ -931,6 +932,8 @@ function inspec(s) {
   modal(`<h3>Inspeção · ${s}</h3>${CHK.map((c, i) => `<label>${c}${sel('i' + i, OP, o.itens[c])}<input name="o${i}" placeholder="Observação" value="${esc(o.notas[c])}"></label>`).join('')}${area('Observações e pendências', 'obs', o.obs)}`, f => put({ ...o, q: now(), obs: f.obs, itens: Object.fromEntries(CHK.map((c, i) => [c, f['i' + i]])), notas: Object.fromEntries(CHK.map((c, i) => [c, f['o' + i]])) }));
 }
 const LARG = 32;
+let rdata = ''; // data escolhida no relatório: não volta para hoje quando a tela é redesenhada
+document.addEventListener('change', ev => { if (ev.target.id !== 'rd' || !ev.target.value) return; rdata = ev.target.value; mostrarCupom(relatorio(rdata)); gravar('nx-rel', $('#rt').value); });
 function mostrarCupom(t) { const a = $('#rt'); a.value = t; a.rows = Math.max(12, t.split('\n').length + 1); }
 function relatorio(d) {
   const out = [], traco = (c = '-') => out.push(c.repeat(LARG));
