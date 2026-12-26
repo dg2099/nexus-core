@@ -536,6 +536,37 @@ button.kpi-card { grid-template-columns: auto auto 1fr; } button.kpi-card .kpi-l
   button.kpi-card .kpi-label { grid-column: 1 / -1; grid-row: 1; } button.kpi-card .kpi-num { grid-column: 1; grid-row: 2; } .kpi-tag { grid-column: 2; grid-row: 2; } .kpi-sub { grid-column: 1 / -1; grid-row: 3; }
   .mapa { grid-template-columns: repeat(6, 1fr); grid-template-areas: "s0 s0 s1 s1 s2 s2" "c c c c c c" "s3 s3 s3 s4 s4 s4" "s5 s5 s5 s6 s6 s6"; grid-template-rows: auto; gap: 8px; }
 }
+
+/* Operações: coluna central, como no HTML enviado */
+body.op .app-nav, body.op main { max-width: 448px; margin: 0 auto; width: 100%; }
+body.op .app-nav { position: static; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; padding: 16px 16px 0; border: 0; background: transparent; }
+body.op main { padding: 12px 16px 32px; }
+body.op .brand { grid-column: span 4; display: flex; align-items: center; gap: 10px; text-transform: uppercase; }
+body.op .brand small { display: block; font-size: 11px; color: var(--mu); letter-spacing: .05em; }
+body.op .nav-btn { grid-column: span 2; justify-content: center; width: 100%; min-width: 0; flex-direction: row; border: 1px solid var(--bd); border-radius: 12px; background: var(--panel); font-size: 12px; padding: 8px 4px; gap: 5px; }
+body.op .nav-btn[data-v=painel] { grid-column: 5 / 7; grid-row: 1; align-self: center; border-radius: 99px; background: #00E5FF; color: #00363D; }
+body.op .nav-footer { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 4px 0 0; width: 100%; padding: 12px; border: 1px solid var(--bd); border-radius: 16px; background: var(--panel); }
+body.op .nav-footer .pilula, body.op .nav-footer [data-nuvem] { grid-column: span 3; order: -1; border-radius: 99px; text-align: center; justify-content: center; }
+body.op .nav-footer .btn:not([data-nuvem]) { grid-column: span 2; justify-content: center; border-radius: 99px; }
+body.op .kpi-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+body.op button.kpi-card { display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 6px; padding: 12px; background: var(--panel-2); border: 1px solid var(--bd); }
+body.op button.kpi-card:first-child { border-color: #00E5FF80; }
+body.op button.kpi-card .kpi-label { grid-column: 1 / -1; grid-row: 1; } body.op button.kpi-card .kpi-num { grid-column: 1; grid-row: 2; font-size: 32px; } body.op .kpi-tag { grid-column: 2; grid-row: 2; } body.op .kpi-sub { grid-column: 1 / -1; grid-row: 3; }
+body.op .palco-cine { background: var(--panel); color: var(--tx); padding: 16px; --tx: inherit; }
+body.op:not(.claro) .palco-cine { background: #080E1B; --tx: #DDE2F5; --mu: #BAC9CC; --bd: #3B494C; --panel: #1A1F2D; }
+body.op.claro .palco-cine { --tx: #05070B; --mu: #3d4a5e; --bd: #BFC9D6; --al: #8a5200; --ok: #25693a; --cy: #005a8c; --panel: #ffffff; }
+body.op .palco, body.op .dupla { grid-template-columns: 1fr; }
+body.op .mapa { grid-template-columns: repeat(6, 1fr); grid-template-areas: "s0 s0 s1 s1 s2 s2" "c c c c c c" "s3 s3 s3 s4 s4 s4" "s5 s5 s5 s6 s6 s6"; grid-template-rows: auto; gap: 8px; }
+body.op .sl { min-height: 92px; background: var(--panel); gap: 6px; padding: 8px 4px; }
+body.op .arco { width: 40px; height: 4px; border: 0; border-radius: 9px; background: var(--mu); } body.op .sl.al .arco { background: var(--al); } body.op .sl.ok .arco { background: var(--ok); }
+body.op .sl em { width: 92%; text-align: center; font-size: 11px; }
+body.op .sl.sel { border: 2px solid #00E5FF; }
+body.op .corredor { border: 0; font-size: 11px; text-transform: uppercase; display: flex; align-items: center; gap: 10px; padding: 4px; }
+body.op .corredor::before, body.op .corredor::after { content: ''; flex: 1; height: 1px; background: var(--bd); }
+body.op .detalhe { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+body.op .detalhe h4, body.op .detalhe > strong { align-self: center; font-size: 15px; }
+body.op .it { font-size: 11.5px; }
+body.op .acoes { margin: 0; width: 100%; } body.op .acoes .btn { flex: 1; justify-content: center; }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Ubuntu:wght@400;500;700&display=swap">
 </head>
@@ -827,6 +858,8 @@ function render() {
       </div>`;
   }
   $('#m').innerHTML = h;
+  document.body.classList.toggle('op', V === 'painel');
+  const sub = $('.brand small'); if (sub && V === 'painel') sub.textContent = '● Central HUD • Ativa';
   if ($('#rt')) $('#rt').value = ler('nx-rel') || '';
   renderRight();
 }
