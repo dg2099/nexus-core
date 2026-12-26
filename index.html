@@ -587,6 +587,12 @@ body.op .acoes { margin: 0; width: 100%; } body.op .acoes .btn { flex: 1; justif
   body.op .detalhe { display: flex; }
   body.op .it { font-size: 13px; }
 }
+
+/* Relatório em formato de cupom térmico */
+.cupom { max-width: 36ch; margin: 14px auto; padding: 18px 1ch; background: #fff; font: 13px/1.45 'Courier New', monospace; box-shadow: 0 8px 24px #0006; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 51% repeat-x, conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 14px 51% repeat-x; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 51% repeat-x, conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 14px 51% repeat-x; }
+.cupom textarea, .cupom textarea:focus { display: block; width: 32ch; max-width: 100%; margin: 0 auto; padding: 0; border: 0; background: #fff; color: #111; font: inherit; resize: none; overflow: auto; }
+#print { display: none; }
+@media print { @page { margin: 4mm; } body > * { display: none !important; } body { background: #fff !important; } body > #print { display: block !important; color: #000; font: 12px/1.35 'Courier New', monospace; margin: 0; } }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Ubuntu:wght@400;500;700&display=swap">
 </head>
@@ -595,6 +601,7 @@ body.op .acoes { margin: 0; width: 100%; } body.op .acoes .btn { flex: 1; justif
 <main id="m">Carregando NEXUS CORE…</main>
 <aside class="aside-right" id="ar"></aside>
 <dialog id="d"></dialog>
+<pre id="print"></pre>
 <div id="aviso" role="status" hidden></div>
 
 <script>
@@ -863,8 +870,8 @@ function render() {
   } else if (V === 'rel') {
     h = `<div class="page-head"><h2>Relatório Diário</h2></div>
       <div class="bar"><input type="date" id="rd" value="${hj()}" style="flex:1;max-width:220px"><button class="btn p" data-ger>Gerar relatório do dia</button></div>
-      <textarea id="rt" rows="18" style="width:100%;font-size:12.5px"></textarea>
-      <div class="bar" style="margin-top:12px"><button class="btn" data-rel="copiar">Copiar</button><button class="btn" data-rel="baixar">Baixar TXT</button><button class="btn" data-rel="enviar">Compartilhar</button></div>`;
+      <div class="cupom"><textarea id="rt" rows="12" wrap="off" spellcheck="false" aria-label="Relatório" placeholder="Toque em Gerar relatório do dia"></textarea></div>
+      <div class="bar" style="margin-top:12px"><button class="btn" data-rel="copiar">Copiar</button><button class="btn" data-rel="baixar">Baixar TXT</button><button class="btn" data-rel="enviar">Compartilhar</button><button class="btn" data-rel="imprimir">Imprimir / PDF</button></div>`;
   } else {
     h = `<div class="page-head"><h2>Ajustes e Backup</h2></div>
       <div class="widget" style="max-width:500px">
@@ -880,7 +887,7 @@ function render() {
   $('#m').innerHTML = h;
   document.body.classList.toggle('op', V === 'painel');
   const sub = $('.brand small'); if (sub && V === 'painel') sub.textContent = '● Central HUD • Ativa';
-  if ($('#rt')) $('#rt').value = ler('nx-rel') || '';
+  if ($('#rt')) mostrarCupom(ler('nx-rel') || '');
   renderRight();
 }
 
@@ -906,11 +913,74 @@ function inspec(s) {
   const id = 'insp-' + hj() + s, o = get(id) || { id, t: 'insp', sala: s, data: hj(), itens: {}, notas: {} };
   modal(`<h3>Inspeção · ${s}</h3>${CHK.map((c, i) => `<label>${c}${sel('i' + i, OP, o.itens[c])}<input name="o${i}" placeholder="Observação" value="${esc(o.notas[c])}"></label>`).join('')}${area('Observações e pendências', 'obs', o.obs)}`, f => put({ ...o, q: now(), obs: f.obs, itens: Object.fromEntries(CHK.map((c, i) => [c, f['i' + i]])), notas: Object.fromEntries(CHK.map((c, i) => [c, f['o' + i]])) }));
 }
+const LARG = 32;
+function mostrarCupom(t) { const a = $('#rt'); a.value = t; a.rows = Math.max(12, t.split('\n').length + 1); }
 function relatorio(d) {
-  const sec = (t, a) => a.length ? `\n${t}\n${a.map(x => '- ' + x).join('\n')}\n` : '';
-  const nome = x => `${x.num ? x.num + ' ' : ''}${x.titulo} (${x.sala})`, diaF = x => (x.hist || []).filter(h => h.q.startsWith(d)), reg = R.filter(x => ST[x.t] && diaF(x).length), I = of('insp').filter(x => x.data === d);
-  const linha = x => nome(x) + ': ' + diaF(x).map(h => h.q.slice(11) + ' ' + h.s + (h.n ? ', ' + h.n : '')).join('; ');
-  return 'RELATÓRIO DIÁRIO ' + br(d) + '\n' + sec('SITUAÇÃO DO DIA', marca(d) ? [marca(d)] : []) + sec('EXPEDIENTE', of('exp').filter(x => x.inicio.startsWith(d)).map(x => 'Entrada ' + x.inicio.slice(11) + ', saída ' + (x.fim ? br(x.fim) : 'não registrada') + (x.obs ? '. ' + x.obs : ''))) + sec('TAREFAS', reg.filter(x => x.t === 'tarefa').map(linha)) + sec('TICKETS MOVIMENTADOS', reg.filter(x => x.t === 'ticket').map(linha)) + sec('INSPEÇÕES', I.map(x => x.sala + ': ' + (CHK.filter(c => x.itens[c] && x.itens[c] !== 'Não verificado').map(c => c + ' = ' + x.itens[c] + (x.notas[c] ? ' (' + x.notas[c] + ')' : '')).join('; ') || 'nenhum item verificado') + (x.obs ? '. Obs.: ' + x.obs : ''))) + sec('PENDÊNCIAS (situação atual)', R.filter(x => ST[x.t] && !fim(x) && (x.t === 'ticket' || x.data <= d)).map(x => nome(x) + ': ' + x.status)) + sec('PROGRAMADO PARA OS PRÓXIMOS DIAS', of('tarefa').filter(x => !fim(x) && x.data > d).map(x => br(x.data) + ' ' + nome(x)));
+  const out = [], traco = (c = '-') => out.push(c.repeat(LARG));
+  const quebra = (t, recuo = '') => String(t).split('\n').forEach(par => {
+    let l = '';
+    par.split(/\s+/).filter(Boolean).forEach(p => {
+      const cab = () => (l && l !== recuo ? l + ' ' : recuo) + p;
+      if (cab().length > LARG && l) { out.push(l); l = ''; }
+      l = cab();
+      while (l.length > LARG) { out.push(l.slice(0, LARG)); l = recuo + l.slice(LARG); }
+    });
+    if (l) out.push(l);
+  });
+  const centro = t => { const i = out.length; quebra(t); for (let k = i; k < out.length; k++) out[k] = ' '.repeat(Math.floor((LARG - out[k].length) / 2)) + out[k]; };
+  const par = (a, b) => (a.length + b.length + 2 <= LARG) ? out.push(a + ' ' + '.'.repeat(LARG - a.length - b.length - 2) + ' ' + b) : (quebra(a + ':'), quebra(b, '   '));
+  const titulo = t => { out.push(''); traco('='); centro(t); traco('='); };
+  const diaF = x => (x.hist || []).filter(h => h.q.startsWith(d));
+  const nome = x => `${x.num ? x.num + ' ' : ''}${x.titulo}`;
+  const insp = of('insp').filter(x => x.data === d), exp = of('exp').filter(x => x.inicio.startsWith(d));
+  const reg = t => of(t).filter(x => diaF(x).length), abertos = of('ticket').filter(x => !fim(x)), pend = of('tarefa').filter(x => !fim(x));
+  const alertas = insp.filter(x => probs(x).length).length;
+
+  traco('='); centro('CINÉPOLIS'); traco('=');
+  centro('Técnico de Tecnologia e Projeção'); centro('Douglas D Santos'); traco();
+  centro('RELATÓRIO DIÁRIO');
+  par('Data', br(d));
+  par('Dia', new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long' }));
+  par('Emitido em', br(hj()) + ' ' + nowSec().slice(0, 5));
+  if (marca(d)) par('Situação do dia', marca(d));
+
+  titulo('EXPEDIENTE');
+  if (!exp.length) quebra('Sem registro.');
+  exp.forEach(x => { par('Entrada', x.inicio.slice(11)); par('Saída', x.fim ? (x.fim.startsWith(d) ? x.fim.slice(11) : br(x.fim)) : 'não registrada'); if (x.obs) quebra('Obs: ' + x.obs); });
+
+  titulo('RESUMO');
+  par('Salas inspecionadas', insp.length + '/' + SALAS.length);
+  par('Salas com alerta', String(alertas));
+  par('Tarefas movimentadas', String(reg('tarefa').length));
+  par('Tickets movimentados', String(reg('ticket').length));
+  if (d === hj()) { par('Tickets em aberto', String(abertos.length)); par('Tarefas pendentes', String(pend.length)); }
+
+  titulo('INSPEÇÃO DAS SALAS');
+  SALAS.forEach((s, i) => {
+    const x = insp.find(y => y.sala === s);
+    if (i) traco();
+    par(s.toUpperCase(), !x ? 'NÃO INSPEC.' : probs(x).length ? 'ATENÇÃO' : 'INSPECIONADA');
+    if (!x) return;
+    CHK.forEach(c => { const v = x.itens[c] || 'Não verificado'; par('  ' + c, v === 'Conforme' ? 'OK' : v); if (x.notas?.[c]) quebra('> ' + x.notas[c], '    '); });
+    if (x.obs) quebra('Obs: ' + x.obs, '  ');
+  });
+
+  const lista = (t, a, comHist) => {
+    titulo(t);
+    if (!a.length) return quebra('Nada a registrar.');
+    a.forEach((x, i) => {
+      if (i) traco();
+      quebra(nome(x));
+      par('  Local', x.sala); par('  Status', x.status);
+      if (comHist) diaF(x).forEach(h => quebra(h.q.slice(11) + ' ' + h.s + (h.n ? ': ' + h.n : ''), '  '));
+    });
+  };
+  lista('TAREFAS DO DIA', reg('tarefa'), true);
+  lista('TICKETS DO DIA', reg('ticket'), true);
+  if (d === hj()) lista('TICKETS EM ABERTO', abertos, false);
+
+  out.push('', '', '_'.repeat(LARG)); centro('Douglas D Santos'); out.push(''); centro('*** FIM DO RELATÓRIO ***');
+  return out.join('\n');
 }
 function baixar(nome, txt) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = nome; a.click(); }
 
@@ -938,13 +1008,14 @@ document.addEventListener('click', async ev => {
   if (d.cap) { const c = cfg(); return modal(inp('Capacidade da ' + d.cap, 'n', c.cap[d.cap], 'number', 'min="0"'), f => put({ ...c, cap: { ...c.cap, [d.cap]: f.n } })); }
   if ('tema' in d) { const c = cfg(); return put({ ...c, claro: !c.claro }); }
   if ('bk' in d) return baixar('backup-meu-controle-' + hj() + '.json', JSON.stringify(R));
-  if ('ger' in d) { $('#rt').value = relatorio($('#rd').value); return; }
+  if ('ger' in d) { mostrarCupom(relatorio($('#rd').value)); gravar('nx-rel', $('#rt').value); return; }
   if (d.rel) {
     const t = $('#rt').value, nome = 'relatorio-diario-' + $('#rd').value + '.txt';
     if (!t) return alert('Gere o relatório primeiro.');
-    if (d.rel === 'baixar') baixar(nome, t);
-    else if (d.rel === 'enviar' && navigator.share) { const f = new File([t], nome, { type: 'text/plain' }); navigator.share(navigator.canShare?.({ files: [f] }) ? { files: [f] } : { text: t }).catch(() => {}); }
-    else try { await navigator.clipboard.writeText(t); alert('Relatório copiado.'); } catch (_) { $('#rt').select(); alert('Copie o texto selecionado.'); }
+    if (d.rel === 'imprimir') { $('#print').textContent = t; window.print(); }
+    else if (d.rel === 'baixar') baixar(nome, t);
+    else if (d.rel === 'enviar' && navigator.share) { const f = new File([t], nome, { type: 'text/plain' }); navigator.share(navigator.canShare?.({ files: [f] }) ? { files: [f] } : { text: '```\n' + t + '\n```' }).catch(() => {}); }
+    else try { await navigator.clipboard.writeText('```\n' + t + '\n```'); alert('Relatório copiado.'); } catch (_) { $('#rt').select(); alert('Copie o texto selecionado.'); }
   }
 });
 
