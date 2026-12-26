@@ -585,7 +585,7 @@ async function load() {
   render();
 }
 async function put(o) {
-  try { await tx(s => s.put(o)); await load(); tocar(o.t === 'ticket' ? 'ticket' : /Conclu/.test(o.status) ? 'ok' : 'clique'); return true; }
+  try { o = { ...o, up: Date.now() }; await tx(s => s.put(o)); window.nuvem?.enviar(o); await load(); tocar(o.t === 'ticket' ? 'ticket' : /Conclu/.test(o.status) ? 'ok' : 'clique'); return true; }
   catch (e) { tocar('erro'); alert('Não foi possível salvar: ' + e.message); return false; }
 }
 
@@ -699,7 +699,7 @@ function render() {
   $('#n').innerHTML = `
     <div class="brand"><div class="hex">N</div><div><h1>NEXUS CORE</h1><small>Meu Controle Técnico</small></div></div>
     ${navItems.map(([k, ic, label, badge]) => `<button class="nav-btn ${V === k ? 'on' : ''}" data-v="${k}"><span class="ico">${ic}</span><span>${label}</span>${badge ? `<span class="badge">${badge}</span>` : ''}</button>`).join('')}
-    <div class="nav-footer"><span class="pilula">${turno() ? '● Expediente aberto, ' + turno().inicio.slice(11) : '○ Expediente fechado'}</span><button class="btn sm p" data-salvar>Salvar</button><button class="btn sm" data-atualizar>Atualizar</button><button class="btn sm" data-som aria-pressed="${som()}">${som() ? '🔊 Som' : '🔇 Mudo'}</button></div>`;
+    <div class="nav-footer"><span class="pilula">${turno() ? '● Expediente aberto, ' + turno().inicio.slice(11) : '○ Expediente fechado'}</span><button class="btn sm p" data-salvar>Salvar</button><button class="btn sm" data-nuvem>${window.nuvem?.status() || 'Sincronizar'}</button><button class="btn sm" data-atualizar>Atualizar</button><button class="btn sm" data-som aria-pressed="${som()}">${som() ? '🔊 Som' : '🔇 Mudo'}</button></div>`;
   const e = turno();
   const ab = of('tarefa').filter(x => !fim(x));
   const tk = of('ticket');
@@ -837,15 +837,16 @@ function relatorio(d) {
 function baixar(nome, txt) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = nome; a.click(); }
 
 document.addEventListener('click', async ev => {
-  const el = ev.target.closest('[data-v],[data-new],[data-ed],[data-insp],[data-exp],[data-cap],[data-tema],[data-bk],[data-ger],[data-rel],[data-dia],[data-dia-jump],[data-mes],[data-agendar],[data-tk],[data-marca],[data-sala],[data-salvar],[data-atualizar],[data-som],[data-volta]');
+  const el = ev.target.closest('[data-v],[data-new],[data-ed],[data-insp],[data-exp],[data-cap],[data-tema],[data-bk],[data-ger],[data-rel],[data-dia],[data-dia-jump],[data-mes],[data-agendar],[data-tk],[data-marca],[data-sala],[data-salvar],[data-nuvem],[data-atualizar],[data-som],[data-volta]');
   if (!el || !db || el.closest('dialog')) return;
   const d = el.dataset;
   if (d.v) { V = d.v; q = ''; fs = d.f || 'Ativos'; scrollTo(0, 0); render(); return; }
   if (d.sala) { sala = d.sala; tocar('clique'); render(); return; }
+  if ('nuvem' in d) return window.nuvem?.clique();
   if ('salvar' in d) return salvar();
   if ('atualizar' in d) return atualizar();
   if ('som' in d) { gravar('nx-som', som() ? 'off' : 'on'); render(); tocar('clique'); return; }
-  if ('volta' in d) { const c = JSON.parse(ler('nx-copia') || 'null'); if (!c) return aviso('Ainda não há salvamento.'); if (!confirm('Voltar ' + c.length + ' registro(s) ao último salvamento?')) return; await tx(s => c.forEach(x => s.put(x))); await load(); return aviso('Último salvamento restaurado.'); }
+  if ('volta' in d) { const c = JSON.parse(ler('nx-copia') || 'null'); if (!c) return aviso('Ainda não há salvamento.'); if (!confirm('Voltar ' + c.length + ' registro(s) ao último salvamento?')) return; const n = c.map(x => ({ ...x, up: Date.now() })); await tx(s => n.forEach(x => s.put(x))); n.forEach(x => window.nuvem?.enviar(x)); await load(); return aviso('Último salvamento restaurado.'); }
   if (d.dia) { dia = d.dia; render(); return; }
   if (d.diaJump) { dia = d.diaJump; V = 'agenda'; render(); return; }
   if ('marca' in d) { put({ id: 'dia-' + dia, t: 'dia', d: dia, status: d.marca }); return; }
@@ -882,7 +883,8 @@ document.addEventListener('change', async ev => {
     const a = JSON.parse(await ev.target.files[0].text());
     if (!Array.isArray(a) || !a.every(x => x && typeof x.id === 'string' && ['tarefa', 'ticket', 'exp', 'insp', 'cfg', 'dia'].includes(x.t))) throw 0;
     if (!confirm('Restaurar ' + a.length + ' registros? Os de mesmo código serão substituídos.')) return;
-    await tx(s => a.forEach(x => s.put(x)));
+    const n = a.map(x => ({ ...x, up: Date.now() }));
+    await tx(s => n.forEach(x => s.put(x))); n.forEach(x => window.nuvem?.enviar(x));
     await load(); alert('Backup restaurado.');
   } catch (_) { alert('Arquivo de backup inválido.'); }
 });
@@ -890,5 +892,6 @@ document.addEventListener('change', async ev => {
 setInterval(() => { const c = $('#clk'); if (c) c.textContent = nowSec(); }, 1000);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
+<script src="sync.js"></script>
 </body>
 </html>
