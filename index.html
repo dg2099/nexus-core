@@ -592,7 +592,24 @@ body.op .acoes { margin: 0; width: 100%; } body.op .acoes .btn { flex: 1; justif
 .cupom { max-width: 36ch; margin: 14px auto; padding: 18px 1ch; background: #fff; font: 13px/1.45 'Courier New', monospace; box-shadow: 0 8px 24px #0006; -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 51% repeat-x, conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 14px 51% repeat-x; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 14px 51% repeat-x, conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / 14px 51% repeat-x; }
 .cupom textarea, .cupom textarea:focus { display: block; width: 32ch; max-width: 100%; margin: 0 auto; padding: 0; border: 0; background: #fff; color: #111; font: inherit; resize: none; overflow: auto; }
 #print { display: none; }
-@media print { @page { margin: 4mm; } body > * { display: none !important; } body { background: #fff !important; } body > #print { display: block !important; color: #000; font: 12px/1.35 'Courier New', monospace; margin: 0; } }
+@media print {
+  @page { size: A4; margin: 12mm; background: #fff; }
+  :root { color-scheme: light !important; --bg: #fff; --bg-grad: #fff; }
+  html, body, body.claro { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+  body > * { display: none !important; }
+  body > #print { display: block !important; color: #111; font: 10.5pt/1.4 'Segoe UI', Arial, sans-serif; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  #print header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2pt solid #00216b; padding-bottom: 8pt; }
+  #print header img { width: 52mm; } #print header div { text-align: right; }
+  #print h1 { font: 700 17pt 'Segoe UI', Arial, sans-serif; color: #00216b; }
+  #print h2 { font: 700 11.5pt 'Segoe UI', Arial, sans-serif; color: #00216b; border-bottom: .6pt solid #00216b; margin: 9pt 0 4pt; break-after: avoid; }
+  #print .id { display: flex; justify-content: space-between; gap: 10pt; margin: 8pt 0 0; }
+  #print table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
+  #print th, #print td { border: .5pt solid #999; padding: 3.5pt 5pt; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+  #print th { background: #e8ecf5; } #print tr { break-inside: avoid; }
+  #print .salas { font-size: 8.5pt; } #print .salas th, #print .salas td { text-align: center; padding: 3.5pt 2pt; }
+  #print .nota { font-size: 8pt; color: #555; }
+  #print .assina { width: 75mm; margin: 24pt auto 0; border-top: .8pt solid #111; text-align: center; padding-top: 3pt; break-inside: avoid; }
+}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Ubuntu:wght@400;500;700&display=swap">
 </head>
@@ -601,7 +618,7 @@ body.op .acoes { margin: 0; width: 100%; } body.op .acoes .btn { flex: 1; justif
 <main id="m">Carregando NEXUS CORE…</main>
 <aside class="aside-right" id="ar"></aside>
 <dialog id="d"></dialog>
-<pre id="print"></pre>
+<div id="print"></div>
 <div id="aviso" role="status" hidden></div>
 
 <script>
@@ -982,6 +999,31 @@ function relatorio(d) {
   out.push('', '', '_'.repeat(LARG)); centro('Douglas D Santos'); out.push(''); centro('*** FIM DO RELATÓRIO ***');
   return out.join('\n');
 }
+async function imprimirA4(d) {
+  const diaF = x => (x.hist || []).filter(h => h.q.startsWith(d));
+  const insp = of('insp').filter(x => x.data === d), exp = of('exp').filter(x => x.inicio.startsWith(d));
+  const tabela = (cab, linhas, cls = '') => `<table class="${cls}"><thead><tr>${cab.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${linhas.map(l => `<tr>${l.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const secao = (t, corpo) => `<h2>${t}</h2>${corpo || '<p>Nada a registrar.</p>'}`;
+  const lista = (a, comHist) => a.length ? tabela(['Descrição', 'Local', 'Status', ...(comHist ? ['Movimentações do dia'] : [])], a.map(x => [esc((x.num ? x.num + ' ' : '') + x.titulo), esc(x.sala), esc(x.status), ...(comHist ? [diaF(x).map(h => esc(h.q.slice(11) + ' ' + h.s + (h.n ? ': ' + h.n : ''))).join('<br>')] : [])])) : '';
+  const valor = v => v === 'Conforme' ? 'OK' : /problema|Pendente/.test(v) ? `<b>${esc(v)}</b>` : v === 'Não aplicável' ? 'N/A' : '—';
+  const salas = tabela(['Sala', ...CHK], SALAS.map(s => { const x = insp.find(y => y.sala === s); return [`<b>${s}</b>`, ...CHK.map(c => valor(x?.itens?.[c]))]; }), 'salas') + '<p class="nota">— não verificado · N/A não aplicável</p>';
+  const obs = SALAS.flatMap(s => { const x = insp.find(y => y.sala === s); return x ? [...CHK.filter(c => x.notas?.[c]).map(c => [s, c, esc(x.notas[c])]), ...(x.obs ? [[s, 'Geral', esc(x.obs)]] : [])] : []; });
+  const reg = t => of(t).filter(x => diaF(x).length);
+  $('#print').innerHTML = `
+    <header><img src="logo-cinepolis.png" alt="Cinépolis"><div><h1>Relatório Diário</h1><p>${br(d)} · ${new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long' })}</p></div></header>
+    <div class="id"><p><b>Técnico de Tecnologia e Projeção:</b> Douglas D Santos</p><p><b>Emitido em:</b> ${br(hj())} às ${nowSec().slice(0, 5)}</p></div>
+    ${marca(d) ? `<p><b>Situação do dia:</b> ${esc(marca(d))}</p>` : ''}
+    ${secao('Expediente', exp.length ? tabela(['Entrada', 'Saída', 'Observações'], exp.map(x => [x.inicio.slice(11), x.fim ? (x.fim.startsWith(d) ? x.fim.slice(11) : br(x.fim)) : 'não registrada', esc(x.obs || '')])) : '')}
+    ${secao('Resumo', `<p>Salas inspecionadas: <b>${insp.length}/${SALAS.length}</b> · Salas com alerta: <b>${insp.filter(x => probs(x).length).length}</b> · Tarefas movimentadas: <b>${reg('tarefa').length}</b> · Tickets movimentados: <b>${reg('ticket').length}</b></p>`)}
+    ${secao('Inspeção das salas', salas)}
+    ${obs.length ? secao('Observações das salas', tabela(['Sala', 'Item', 'Observação'], obs)) : ''}
+    ${secao('Tarefas do dia', lista(reg('tarefa'), true))}
+    ${secao('Tickets do dia', lista(reg('ticket'), true))}
+    ${d === hj() ? secao('Tickets em aberto', lista(of('ticket').filter(x => !fim(x)), false)) : ''}
+    <div class="assina">Douglas D Santos<br><small>Técnico de Tecnologia e Projeção</small></div>`;
+  try { await $('#print img').decode(); } catch (_) {}
+  window.print();
+}
 function baixar(nome, txt) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = nome; a.click(); }
 
 document.addEventListener('click', async ev => {
@@ -1012,7 +1054,7 @@ document.addEventListener('click', async ev => {
   if (d.rel) {
     const t = $('#rt').value, nome = 'relatorio-diario-' + $('#rd').value + '.txt';
     if (!t) return alert('Gere o relatório primeiro.');
-    if (d.rel === 'imprimir') { $('#print').textContent = t; window.print(); }
+    if (d.rel === 'imprimir') await imprimirA4($('#rd').value);
     else if (d.rel === 'baixar') baixar(nome, t);
     else if (d.rel === 'enviar' && navigator.share) { const f = new File([t], nome, { type: 'text/plain' }); navigator.share(navigator.canShare?.({ files: [f] }) ? { files: [f] } : { text: '```\n' + t + '\n```' }).catch(() => {}); }
     else try { await navigator.clipboard.writeText('```\n' + t + '\n```'); alert('Relatório copiado.'); } catch (_) { $('#rt').select(); alert('Copie o texto selecionado.'); }
