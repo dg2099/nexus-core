@@ -46,6 +46,8 @@
 
   window.nuvem = {
     status: () => estado,
+    async entrarEmail(email, senha) { await iniciar(); await firebase.auth().signInWithEmailAndPassword(email, senha); },
+    sair() { window.firebase?.apps?.length && firebase.auth().signOut(); },
     enviar,
     clique() {
       if (!pronto) { iniciar().then(() => aviso('Pronto. Toque em Sincronizar de novo.')).catch(falha); return; }

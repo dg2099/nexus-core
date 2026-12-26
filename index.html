@@ -610,6 +610,15 @@ body.op .acoes { margin: 0; width: 100%; } body.op .acoes .btn { flex: 1; justif
   #print .nota { font-size: 8pt; color: #555; }
   #print .assina { width: 75mm; margin: 24pt auto 0; border-top: .8pt solid #111; text-align: center; padding-top: 3pt; break-inside: avoid; }
 }
+.pform { display: flex; flex-wrap: wrap; gap: 8px; } .pform input { flex: 1 1 220px; min-width: 0; } .pform select, .pform input { padding: 9px; border: 1px solid var(--bd); border-radius: 10px; }
+.pitem { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--bd); } .pitem span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .pitem small { display: block; color: var(--mu); } .pitem.feito span { text-decoration: line-through; opacity: .65; }
+@media (max-width: 719px) { body.op .app-nav .nav-btn[data-v=pauta], .app-nav .nav-btn[data-v=pauta] { grid-column: 1 / -1; } }
+body.trancado > * { display: none !important; }
+#login { font-family: Ubuntu, 'Segoe UI', system-ui, sans-serif; color: #F5F7FA; position: fixed; inset: 0; z-index: 100; overflow: auto; display: flex; background: var(--bg, #0D1320); padding: 20px; }
+#login .quadro { margin: auto; width: 100%; max-width: 360px; text-align: center; } #login form { display: grid; gap: 10px; margin-top: 12px; text-align: left; }
+#login input { display: block; width: 100%; margin-top: 4px; padding: 11px; border: 1px solid var(--bd); border-radius: 10px; } #login .btn { justify-content: center; } #login .ou { margin-top: 18px; color: var(--mu); } #erro { color: var(--al); margin-top: 10px; }
+[hidden] { display: none !important; }
+.nav-footer [data-sair] { grid-column: 1 / -1 !important; }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Ubuntu:wght@400;500;700&display=swap">
 </head>
@@ -753,7 +762,7 @@ function taskRow(x) {
 
 function renderRight() {
   const y = mes.getFullYear(), m = mes.getMonth();
-  const todos = R.filter(x => x.t !== 'cfg' && x.t !== 'dia');
+  const todos = R.filter(x => x.t !== 'cfg' && x.t !== 'dia' && x.t !== 'pauta');
   const hasDay = d => todos.some(x => x.t === 'exp' ? x.inicio.startsWith(d) : x.data === d);
   let cal = ['D','S','T','Q','Q','S','S'].map(d => `<span class="dw">${d}</span>`).join('') + '<span></span>'.repeat(new Date(y, m, 1).getDay());
   for (let i = 1; i <= new Date(y, m + 1, 0).getDate(); i++) {
@@ -788,7 +797,7 @@ function render() {
   document.body.className = c.claro ? 'claro' : '';
   const openTk = of('ticket').filter(x => !fim(x)).length;
   const navItems = [
-    ['painel', '⌂', 'Operações'],
+    ['painel', '⌂', 'Operações'], ['pauta', '✎', 'Pauta do Dia'],
     ['agenda', '▦', 'Calendário'],
     ['tarefa', '✓', 'Tarefas'],
     ['ticket', '⚠', 'Tickets', openTk],
@@ -884,6 +893,17 @@ function render() {
       <div class="salas-grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">
         ${SALAS.map(s => salaCard(s, `<div class="sala-meta">Capacidade: ${esc(c.cap[s] || 'não informada')}</div><div class="bar" style="margin:0"><button class="btn p sm" data-insp="${s}">Inspecionar</button>${salaInfo(s).p.length ? `<button class="btn danger sm" data-tk="${s}">Abrir ticket</button>` : ''}<button class="btn sm" data-cap="${s}">Capacidade</button></div>`)).join('')}
       </div>`;
+  } else if (V === 'pauta') {
+    const itens = pautaDe(hj()), op = (v, t, sel) => `<option value="${v}" ${v === sel ? 'selected' : ''}>${t}</option>`;
+    const bloco = tipo => { const a = itens.filter(x => x.tipo === tipo); return `<section class="quadro"><h3 class="titulo">${tipo === 'Problema' ? 'Problemas' : 'Afazeres'} <small>${a.filter(x => x.status === 'Pendente').length} pendente(s)</small></h3>${a.map(x => `<div class="pitem ${x.status === 'Resolvido' ? 'feito' : ''}"><button class="btn sm" data-pf="${x.id}" aria-pressed="${x.status === 'Resolvido'}">${x.status === 'Resolvido' ? '✓ Feito' : '○ Marcar'}</button><span>${esc(x.texto)}<small>${x.sala || 'Geral'}${x.data < hj() ? ' · desde ' + br(x.data) : ''}</small></span><button class="btn sm" data-px="${x.id}" aria-label="Excluir">✕</button></div>`).join('') || '<p style="color:var(--mu)">Nada registrado.</p>'}</section>`; };
+    h = `<h2 class="diario">Pauta do Dia · ${br(hj())}</h2>
+      <section class="quadro pform">
+        <select id="ptipo" aria-label="Tipo">${op('Afazer', 'Afazer', prasc.tipo)}${op('Problema', 'Problema', prasc.tipo)}</select>
+        <select id="psala" aria-label="Local">${op('', 'Geral', prasc.sala)}${SALAS.map(x => op(x, x, prasc.sala)).join('')}</select>
+        <input id="ptexto" aria-label="Descrição" placeholder="Descreva o problema ou afazer" value="${esc(prasc.texto)}">
+        <button class="btn p" data-padd>Adicionar</button>
+      </section>
+      <div class="dupla">${bloco('Problema')}${bloco('Afazer')}</div>`;
   } else if (V === 'rel') {
     h = `<div class="page-head"><h2>Relatório Diário</h2></div>
       <div class="bar"><input type="date" id="rd" value="${rdata || hj()}" style="flex:1;max-width:220px"><button class="btn p" data-ger>Gerar relatório do dia</button></div>
@@ -927,11 +947,15 @@ function edit(o) {
     return put(n);
   });
 }
-function inspec(s) {
-  const id = 'insp-' + hj() + s, o = get(id) || { id, t: 'insp', sala: s, data: hj(), itens: {}, notas: {} };
-  modal(`<h3>Inspeção · ${s}</h3>${CHK.map((c, i) => `<label>${c}${sel('i' + i, OP, o.itens[c])}<input name="o${i}" placeholder="Observação" value="${esc(o.notas[c])}"></label>`).join('')}${area('Observações e pendências', 'obs', o.obs)}`, f => put({ ...o, q: now(), obs: f.obs, itens: Object.fromEntries(CHK.map((c, i) => [c, f['i' + i]])), notas: Object.fromEntries(CHK.map((c, i) => [c, f['o' + i]])) }));
+function inspec(s, data = hj()) {
+  const id = 'insp-' + data + s, o = get(id) || { id, t: 'insp', sala: s, data, itens: {}, notas: {} };
+  modal(`<h3>Inspeção · ${s} · ${br(data)}</h3>${CHK.map((c, i) => `<label>${c}${sel('i' + i, OP, o.itens[c])}<input name="o${i}" placeholder="Observação" value="${esc(o.notas[c])}"></label>`).join('')}${area('Observações e pendências', 'obs', o.obs)}`, f => put({ ...o, q: now(), obs: f.obs, itens: Object.fromEntries(CHK.map((c, i) => [c, f['i' + i]])), notas: Object.fromEntries(CHK.map((c, i) => [c, f['o' + i]])) }));
 }
 const LARG = 32;
+let prasc = { tipo: 'Afazer', sala: '', texto: '' };
+const pautaDe = d => of('pauta').filter(x => x.status !== 'Removido' && (x.data === d || x.feito === d || (d === hj() && x.status === 'Pendente' && x.data < d))).sort((a, b) => a.id.localeCompare(b.id));
+document.addEventListener('input', ev => { const k = { ptipo: 'tipo', psala: 'sala', ptexto: 'texto' }[ev.target.id]; if (k) prasc[k] = ev.target.value; });
+document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.id === 'ptexto') $('[data-padd]').click(); });
 let rdata = ''; // data escolhida no relatório: não volta para hoje quando a tela é redesenhada
 document.addEventListener('change', ev => { if (ev.target.id !== 'rd' || !ev.target.value) return; rdata = ev.target.value; mostrarCupom(relatorio(rdata)); gravar('nx-rel', $('#rt').value); });
 function mostrarCupom(t) { const a = $('#rt'); a.value = t; a.rows = Math.max(12, t.split('\n').length + 1); }
@@ -974,6 +998,10 @@ function relatorio(d) {
   par('Tarefas movimentadas', String(reg('tarefa').length));
   par('Tickets movimentados', String(reg('ticket').length));
   if (d === hj()) { par('Tickets em aberto', String(abertos.length)); par('Tarefas pendentes', String(pend.length)); }
+
+  titulo('PAUTA DO DIA');
+  if (!pautaDe(d).length) quebra('Nada registrado.');
+  pautaDe(d).forEach(x => quebra(`${x.feito && x.feito <= d ? '[X]' : '[ ]'} ${x.tipo}${x.sala ? ' - ' + x.sala : ''}: ${x.texto}`));
 
   titulo('INSPEÇÃO DAS SALAS');
   SALAS.forEach((s, i) => {
@@ -1018,6 +1046,7 @@ async function imprimirA4(d) {
     ${marca(d) ? `<p><b>Situação do dia:</b> ${esc(marca(d))}</p>` : ''}
     ${secao('Expediente', exp.length ? tabela(['Entrada', 'Saída', 'Observações'], exp.map(x => [x.inicio.slice(11), x.fim ? (x.fim.startsWith(d) ? x.fim.slice(11) : br(x.fim)) : 'não registrada', esc(x.obs || '')])) : '')}
     ${secao('Resumo', `<p>Salas inspecionadas: <b>${insp.length}/${SALAS.length}</b> · Salas com alerta: <b>${insp.filter(x => probs(x).length).length}</b> · Tarefas movimentadas: <b>${reg('tarefa').length}</b> · Tickets movimentados: <b>${reg('ticket').length}</b></p>`)}
+    ${secao('Pauta do dia', pautaDe(d).length ? tabela(['Tipo', 'Local', 'Descrição', 'Situação'], pautaDe(d).map(x => [x.tipo, x.sala || 'Geral', esc(x.texto), x.feito && x.feito <= d ? 'Feito' : 'Pendente'])) : '')}
     ${secao('Inspeção das salas', salas)}
     ${obs.length ? secao('Observações das salas', tabela(['Sala', 'Item', 'Observação'], obs)) : ''}
     ${secao('Tarefas do dia', lista(reg('tarefa'), true))}
@@ -1030,12 +1059,15 @@ async function imprimirA4(d) {
 function baixar(nome, txt) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = nome; a.click(); }
 
 document.addEventListener('click', async ev => {
-  const el = ev.target.closest('[data-v],[data-new],[data-ed],[data-insp],[data-exp],[data-cap],[data-tema],[data-bk],[data-ger],[data-rel],[data-dia],[data-dia-jump],[data-mes],[data-agendar],[data-tk],[data-marca],[data-sala],[data-salvar],[data-nuvem],[data-atualizar],[data-som],[data-volta]');
+  const el = ev.target.closest('[data-v],[data-new],[data-ed],[data-insp],[data-exp],[data-cap],[data-tema],[data-bk],[data-ger],[data-rel],[data-dia],[data-dia-jump],[data-mes],[data-agendar],[data-tk],[data-marca],[data-sala],[data-salvar],[data-padd],[data-pf],[data-px],[data-nuvem],[data-atualizar],[data-som],[data-volta]');
   if (!el || !db || el.closest('dialog')) return;
   const d = el.dataset;
   if (d.v) { V = d.v; q = ''; fs = d.f || 'Ativos'; scrollTo(0, 0); render(); return; }
   if (d.sala) { sala = d.sala; tocar('clique'); render(); return; }
   if ('nuvem' in d) return window.nuvem?.clique();
+  if ('padd' in d) { const texto = prasc.texto.trim(); if (!texto) return aviso('Escreva a descrição primeiro.'); const novo = { id: 'pauta-' + Date.now(), t: 'pauta', tipo: prasc.tipo, sala: prasc.sala, texto, data: hj(), status: 'Pendente' }; prasc.texto = ''; put(novo); return; }
+  if (d.pf) { const x = get(d.pf), f = x.status === 'Resolvido'; put({ ...x, status: f ? 'Pendente' : 'Resolvido', feito: f ? '' : hj() }); return; }
+  if (d.px) { if (confirm('Excluir este item da pauta?')) put({ ...get(d.px), status: 'Removido' }); return; }
   if ('salvar' in d) return salvar();
   if ('atualizar' in d) return atualizar();
   if ('som' in d) { gravar('nx-som', som() ? 'off' : 'on'); render(); tocar('clique'); return; }
@@ -1075,7 +1107,7 @@ document.addEventListener('change', async ev => {
   if (ev.target.id !== 'rs' || !ev.target.files[0]) return;
   try {
     const a = JSON.parse(await ev.target.files[0].text());
-    if (!Array.isArray(a) || !a.every(x => x && typeof x.id === 'string' && ['tarefa', 'ticket', 'exp', 'insp', 'cfg', 'dia'].includes(x.t))) throw 0;
+    if (!Array.isArray(a) || !a.every(x => x && typeof x.id === 'string' && ['tarefa', 'ticket', 'exp', 'insp', 'cfg', 'dia', 'pauta'].includes(x.t))) throw 0;
     if (!confirm('Restaurar ' + a.length + ' registros? Os de mesmo código serão substituídos.')) return;
     const n = a.map(x => ({ ...x, up: Date.now() }));
     await tx(s => n.forEach(x => s.put(x))); n.forEach(x => window.nuvem?.enviar(x));
@@ -1087,5 +1119,6 @@ setInterval(() => { const c = $('#clk'); if (c) c.textContent = nowSec(); }, 100
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 <script src="sync.js"></script>
+<script src="auth.js"></script>
 </body>
 </html>
