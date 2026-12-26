@@ -512,7 +512,32 @@ button.kpi-card { display: grid; grid-template-columns: auto 1fr; align-items: c
 @media (max-width: 900px) { .palco { grid-template-columns: 1fr; } }
 @media (max-width: 720px) { .sl { min-height: 84px; } button.kpi-card { display: flex; } }
 .acoes .btn.p, .tempo ~ .bar .btn.p { background: transparent; color: var(--tx); border: 1px solid var(--cy); }
+
+/* Design novo de Operações */
+body:not(.claro) { --bg: #0D1320; --bg-grad: #0D1320; --panel: #161B29; --panel-solid: #161B29; --panel-2: #1A1F2D; --bd: #3B494C; --tx: #DDE2F5; --mu: #BAC9CC; --cy: #00E5FF; --al: #FABB53; --ok: #6DE6B6; }
+body, button, input, select, textarea, #clk { font-family: Ubuntu, 'Segoe UI', system-ui, sans-serif; }
+h1, h2, h3, h4, .diario, .brand, .sl b, .kpi-num { font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif; }
+body:not(.claro) .btn.p, body:not(.claro) .nav-btn.on { background: #00E5FF; border-color: #00E5FF; color: #00363D; }
+body:not(.claro) .acoes .btn.p, body:not(.claro) .tempo ~ .bar .btn.p { background: transparent; color: var(--tx); }
+body:not(.claro) .hex { background: #00E5FF; color: #00363D; }
+body:not(.claro) .sl { background-color: rgba(26,31,45,.9); } body:not(.claro) .sl.sel { border-color: #00E5FF; box-shadow: none; background-color: #242A38; }
+.kpi-card, .quadro, .detalhe { border-radius: 16px; } .sl, .btn, .nav-btn { border-radius: 12px; }
+button.kpi-card { grid-template-columns: auto auto 1fr; } button.kpi-card .kpi-label { grid-column: 2; } .kpi-tag { grid-column: 3; justify-self: end; font-size: 12px; color: var(--cy); } .kpi-sub { grid-column: 2 / 4; }
+@media (max-width: 720px) {
+  .app-nav { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 12px; border: 0; }
+  .brand { grid-column: span 3; }
+  .app-nav .nav-btn { grid-column: span 2; justify-content: center; border: 1px solid var(--bd); width: 100%; min-width: 0; }
+  .app-nav .nav-btn[data-v=painel] { grid-column: 4 / 7; grid-row: 1; }
+  .nav-footer { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; border: 1px solid var(--bd); border-radius: 16px; padding: 12px; }
+  .nav-footer .pilula, .nav-footer [data-nuvem] { grid-column: span 3; order: -1; text-align: center; }
+  .nav-footer .btn:not([data-nuvem]) { grid-column: span 2; justify-content: center; }
+  .kpi-grid { grid-template-columns: 1fr 1fr; }
+  button.kpi-card { display: grid; grid-template-columns: 1fr auto; align-content: start; gap: 6px; }
+  button.kpi-card .kpi-label { grid-column: 1 / -1; grid-row: 1; } button.kpi-card .kpi-num { grid-column: 1; grid-row: 2; } .kpi-tag { grid-column: 2; grid-row: 2; } .kpi-sub { grid-column: 1 / -1; grid-row: 3; }
+  .mapa { grid-template-columns: repeat(6, 1fr); grid-template-areas: "s0 s0 s1 s1 s2 s2" "c c c c c c" "s3 s3 s3 s4 s4 s4" "s5 s5 s5 s6 s6 s6"; grid-template-rows: auto; gap: 8px; }
+}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Ubuntu:wght@400;500;700&display=swap">
 </head>
 <body>
 <nav class="app-nav" id="n"></nav>
@@ -729,7 +754,7 @@ function render() {
     linha.sort((a, b) => a[0].localeCompare(b[0]));
     const novos = `<button class="btn p" data-new="ticket">+ Novo ticket</button><button class="btn p" data-new="tarefa">+ Nova tarefa</button>`;
     h = `
-      <div class="kpi-grid">${kpis.map(([l, v, sub, go, f]) => `<button class="kpi-card" data-v="${go}" data-f="${f}"><span class="kpi-label">${l}</span><span class="kpi-num">${v}</span><span class="kpi-sub">${sub}</span></button>`).join('')}</div>
+      <div class="kpi-grid">${kpis.map(([l, v, sub, go, f]) => `<button class="kpi-card" data-v="${go}" data-f="${f}"><span class="kpi-label">${l}</span><span class="kpi-tag">${v ? 'Ativo' : l === 'Atrasados' ? 'Zero' : l === 'Tarefas pendentes' ? 'Em dia' : ''}</span><span class="kpi-num">${v}</span><span class="kpi-sub">${sub}</span></button>`).join('')}</div>
       <section class="quadro palco-cine">
         <h3 class="titulo">Mapa das salas <small id="clk">${nowSec()}</small></h3>
         <div class="palco">
