@@ -622,6 +622,7 @@ body.trancado > * { display: none !important; }
 .pform label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 @media (max-width: 719px) { .pitem > span { flex-basis: 100%; order: -1; } .pitem [data-px] { margin-left: auto; } }
 .pitem { flex-wrap: wrap; } .pitem.feito .passos { text-decoration: line-through; } .passos { flex-basis: 100%; padding-left: 16px; display: grid; gap: 4px; justify-items: start; } .passos button { background: none; border: 0; color: inherit; cursor: pointer; text-align: left; } .passos input { background: transparent; color: var(--tx); border: 0; border-bottom: 1px solid var(--bd); padding: 4px; margin-right: 6px; } .estrela { font-size: 17px; color: var(--al); }
+.esq { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; border-color: var(--al); }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Ubuntu:wght@400;500;700&display=swap">
 </head>
@@ -706,7 +707,9 @@ op.onupgradeneeded = () => op.result.createObjectStore('r', { keyPath: 'id' });
 op.onsuccess = () => { db = op.result; navigator.storage?.persist?.(); load(); };
 op.onerror = () => $('#m').textContent = 'Este navegador bloqueou o banco de dados. Saia do modo anônimo.';
 
-const turno = () => of('exp').find(x => !x.fim);
+// Expediente aberto há mais de 16 h é tratado como esquecido: não segura o painel no dia anterior
+const esquecido = x => !x.fim && Date.now() - new Date(x.inicio) > 16 * 3600e3;
+const turno = () => of('exp').find(x => !x.fim && !esquecido(x));
 const ult = s => of('insp').filter(x => x.sala === s).sort((a, b) => b.data.localeCompare(a.data))[0];
 const probs = i => CHK.filter(c => /problema|Pendente/.test(i?.itens?.[c]));
 
@@ -939,6 +942,7 @@ function render() {
       </div>`;
   }
   $('#m').innerHTML = h;
+  if (V === 'painel') of('exp').filter(esquecido).forEach(x => $('#m').insertAdjacentHTML('afterbegin', `<div class="quadro esq" role="alert"><span>⚠ O expediente de ${br(x.inicio)} às ${x.inicio.slice(11)} ficou sem saída.</span><button class="btn p" data-esq="${x.id}">Informar saída</button></div>`));
   document.body.classList.toggle('op', V === 'painel');
   const sub = $('.brand small'); if (sub && V === 'painel') sub.textContent = '● Central HUD • Ativa';
   if ($('#rt')) mostrarCupom(rdata ? relatorio(rdata) : ler('nx-rel') || relatorio(hj()));
@@ -1085,12 +1089,13 @@ async function imprimirA4(d) {
 function baixar(nome, txt) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = nome; a.click(); }
 
 document.addEventListener('click', async ev => {
-  const el = ev.target.closest('[data-v],[data-new],[data-ed],[data-insp],[data-exp],[data-cap],[data-tema],[data-bk],[data-ger],[data-rel],[data-dia],[data-dia-jump],[data-mes],[data-agendar],[data-tk],[data-marca],[data-sala],[data-salvar],[data-padd],[data-pf],[data-px],[data-pl],[data-pi],[data-ps],[data-pn],[data-nuvem],[data-atualizar],[data-som],[data-volta]');
+  const el = ev.target.closest('[data-v],[data-new],[data-ed],[data-insp],[data-exp],[data-cap],[data-tema],[data-bk],[data-ger],[data-rel],[data-dia],[data-dia-jump],[data-mes],[data-agendar],[data-tk],[data-marca],[data-sala],[data-salvar],[data-padd],[data-pf],[data-px],[data-pl],[data-esq],[data-pi],[data-ps],[data-pn],[data-nuvem],[data-atualizar],[data-som],[data-volta]');
   if (!el || !db || el.closest('dialog')) return;
   const d = el.dataset;
   if (d.v) { V = d.v; q = ''; fs = d.f || 'Ativos'; scrollTo(0, 0); render(); return; }
   if (d.sala) { sala = d.sala; tocar('clique'); render(); return; }
   if ('nuvem' in d) return window.nuvem?.clique();
+  if (d.esq) { const x = get(d.esq); modal('<h3>Saída do expediente de ' + br(x.inicio) + '</h3>' + inp('Saída', 'fim', '', 'datetime-local', 'required'), f => { if (f.fim <= x.inicio) { aviso('A saída precisa ser depois da entrada.'); return false; } return put({ ...x, fim: f.fim }); }); return; }
   if (d.pl) { plista = d.pl; render(); return; }
   if ('padd' in d) { const texto = prasc.texto.trim(); if (!texto) return aviso('Escreva a descrição primeiro.'); const novo = { ...prasc, id: 'pauta-' + Date.now(), t: 'pauta', texto, data: hj(), status: 'Pendente', passos: [] }; prasc = vazio(); put(novo); return; }
   if (d.pf) {
