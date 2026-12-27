@@ -39,7 +39,7 @@
     const el = ev.target.closest('button'); if (!el) return;
     const d = el.dataset, parar = () => { ev.stopImmediatePropagation(); ev.preventDefault(); };
     if ('sair' in d) { parar(); if (!confirm('Sair do app?')) return; try { localStorage.removeItem('nx-sessao'); } catch (_) {} window.nuvem?.sair(); location.reload(); return; }
-    if (d.pe && adm()) { parar(); const x = get(d.pe); modal('<h3>Editar item da pauta</h3>' + inp('Descrição', 'texto', x.texto, 'text', 'required') + '<label>Tipo' + sel('tipo', ['Afazer', 'Problema'], x.tipo) + '</label><label>Local' + sel('sala', ['Geral', ...SALAS], x.sala || 'Geral') + '</label>', f => put({ ...x, ...f, sala: f.sala === 'Geral' ? '' : f.sala })); return; }
+    if (d.pe && adm()) { parar(); const x = get(d.pe); modal('<h3>Editar item do checklist</h3>' + inp('Descrição', 'texto', x.texto, 'text', 'required') + '<label>Tipo' + sel('tipo', ['Afazer', 'Problema'], x.tipo) + '</label><label>Local' + sel('sala', ['Geral', ...SALAS], x.sala || 'Geral') + '</label>' + inp('Prazo', 'prazo', x.prazo || '', 'date') + inp('Lembrete', 'hora', x.hora || '', 'time') + '<label>Repetição' + sel('rep', ['Não repete', 'Diária', 'Semanal', 'Mensal'], x.rep || 'Não repete') + '</label>', f => put({ ...x, ...f, sala: f.sala === 'Geral' ? '' : f.sala })); return; }
     if (d.adexp && adm()) { parar(); const x = get(d.adexp); modal('<h3>Corrigir expediente</h3>' + inp('Entrada', 'inicio', x.inicio, 'datetime-local', 'required') + inp('Saída', 'fim', x.fim || '', 'datetime-local') + area('Observações', 'obs', x.obs), f => put({ ...x, ...f })); return; }
     if ('adinsp' in d && adm()) { parar(); const data = $('#ad-data').value; if (data) inspec($('#ad-sala').value, data); return; }
     if (adm()) return;
