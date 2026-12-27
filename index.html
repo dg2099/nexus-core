@@ -707,8 +707,15 @@ const turno = () => of('exp').find(x => !x.fim);
 const ult = s => of('insp').filter(x => x.sala === s).sort((a, b) => b.data.localeCompare(a.data))[0];
 const probs = i => CHK.filter(c => /problema|Pendente/.test(i?.itens?.[c]));
 
-function salaInfo(s) {
-  const i = ult(s), p = probs(i);
+// Painel: só vale o que foi registrado depois do último expediente encerrado
+function doTurno(q) {
+  const f = of('exp').map(x => x.fim).filter(Boolean).sort().pop() || '', o = turno();
+  return q >= (o ? o.inicio.slice(0, 10) : hj()) + 'T00:00' && (q > f || !!(o && q >= o.inicio));
+}
+const salaTurno = s => salaInfo(s, of('insp').filter(x => x.sala === s && doTurno(x.q || x.data + 'T00:00')).sort((a, b) => (a.q || a.data).localeCompare(b.q || b.data)).pop() || null);
+function salaInfo(s, i) {
+  if (i === undefined || typeof i === 'number') i = ult(s);
+  const p = probs(i);
   const verif = i ? CHK.filter(c => i.itens?.[c] && i.itens[c] !== 'Não verificado').length : 0;
   const pct = Math.round((verif / CHK.length) * 100);
   if (!i) return { i, p, verif, pct: 12, cls: 'no', color: '#64748B', label: 'Sem inspeção', meta: 'Clique para inspecionar' };
@@ -816,7 +823,7 @@ function render() {
 
   if (V === 'painel') {
     const tar = of('tarefa'), atras = [...tk, ...tar].filter(x => !fim(x) && x.data < hj());
-    const feitos = [...tk, ...tar].filter(x => /Conclu|Resolv/.test(x.status) && x.hist?.at(-1)?.q.startsWith(hj()));
+    const feitos = [...tk, ...tar].filter(x => /Conclu|Resolv/.test(x.status) && doTurno(x.hist?.at(-1)?.q || ''));
     const n = (a, st) => a.filter(x => x.status === st).length;
     const kpis = [
       ['Tickets em aberto', tk.filter(x => !fim(x)).length, `${n(tk, 'Aberto')} novos, ${n(tk, 'Em andamento')} em andamento, ${n(tk, 'Aguardando')} aguardando`, 'ticket', 'Ativos'],
@@ -825,16 +832,16 @@ function render() {
       ['Concluídos hoje', feitos.length, 'Tarefas e tickets finalizados', feitos.some(x => x.t === 'tarefa') || !feitos.length ? 'tarefa' : 'ticket', 'Todos']
     ];
     const hojeLista = ab.filter(x => x.data <= hj());
-    const info = SALAS.map(salaInfo), H = hj();
+    const info = SALAS.map(salaTurno), H = hj();
     const nome = a => a.cls === 'no' ? 'Sem inspeção' : !a.p.length ? (a.label === 'Conforme' ? 'Conforme' : a.label) : a.p.length > 1 ? a.p.length + ' alertas' : a.p[0] === 'Ar-condicionado' ? 'Climatização' : a.p[0];
     const tipo = a => a.p.length ? 'al' : a.cls === 'no' ? 'no' : 'ok';
-    const sa = salaInfo(sala), alertas = SALAS.filter((s, i) => info[i].p.length), resto = SALAS.filter(s => !alertas.includes(s));
-    const nInsp = SALAS.filter(s => ult(s)?.data === H).length;
-    const nFeitos = R.filter(x => ST[x.t] && /Conclu|Resolv/.test(x.status) && x.hist?.at(-1)?.q.startsWith(H)).length;
+    const sa = salaTurno(sala), alertas = SALAS.filter((s, i) => info[i].p.length), resto = SALAS.filter(s => !alertas.includes(s));
+    const nInsp = SALAS.filter(s => salaTurno(s).i).length;
+    const nFeitos = R.filter(x => ST[x.t] && /Conclu|Resolv/.test(x.status) && doTurno(x.hist?.at(-1)?.q || '')).length;
     const linha = [];
-    of('exp').forEach(x => { if (x.inicio.startsWith(H)) linha.push([x.inicio, 'Entrada registrada', 'Expediente aberto.']); if (x.fim?.startsWith(H)) linha.push([x.fim, 'Saída registrada', 'Expediente encerrado.']); });
-    of('insp').filter(x => x.data === H).forEach(x => linha.push([x.q || H, 'Inspeção · ' + x.sala, nome(salaInfo(x.sala))]));
-    R.filter(x => ST[x.t]).forEach(x => (x.hist || []).filter(h => h.q.startsWith(H)).forEach(h => linha.push([h.q, (x.t === 'ticket' ? 'Ticket' : 'Tarefa') + ' · ' + h.s, x.titulo + ' (' + x.sala + ')'])));
+    of('exp').forEach(x => { if (doTurno(x.inicio)) linha.push([x.inicio, 'Entrada registrada', 'Expediente aberto.']); if (x.fim && doTurno(x.fim)) linha.push([x.fim, 'Saída registrada', 'Expediente encerrado.']); });
+    of('insp').filter(x => doTurno(x.q || x.data + 'T00:00')).forEach(x => linha.push([x.q || H, 'Inspeção · ' + x.sala, nome(salaTurno(x.sala))]));
+    R.filter(x => ST[x.t]).forEach(x => (x.hist || []).filter(h => doTurno(h.q)).forEach(h => linha.push([h.q, (x.t === 'ticket' ? 'Ticket' : 'Tarefa') + ' · ' + h.s, x.titulo + ' (' + x.sala + ')'])));
     linha.sort((a, b) => a[0].localeCompare(b[0]));
     const novos = `<button class="btn p" data-new="ticket">+ Novo ticket</button><button class="btn p" data-new="tarefa">+ Nova tarefa</button>`;
     h = `
@@ -858,8 +865,8 @@ function render() {
       <div class="dupla">
         <section class="quadro">
           <small>${br(H)}</small><h2 class="diario">Diário de turno</h2>
-          ${alertas.map(s => `<button class="alerta ${s === sala ? 'sel' : ''}" data-sala="${s}"><span>⚠ <b>${s}</b> · ${nome(salaInfo(s))}</span><span>→</span></button>`).join('')}
-          <details><summary>${resto.length} sala(s) sem alerta</summary>${resto.map(s => `<button class="alerta" data-sala="${s}"><span><b>${s}</b> · ${nome(salaInfo(s))}</span><span>→</span></button>`).join('')}</details>
+          ${alertas.map(s => `<button class="alerta ${s === sala ? 'sel' : ''}" data-sala="${s}"><span>⚠ <b>${s}</b> · ${nome(salaTurno(s))}</span><span>→</span></button>`).join('')}
+          <details><summary>${resto.length} sala(s) sem alerta</summary>${resto.map(s => `<button class="alerta" data-sala="${s}"><span><b>${s}</b> · ${nome(salaTurno(s))}</span><span>→</span></button>`).join('')}</details>
         </section>
         <section class="quadro">
           <h3 class="titulo">Linha do tempo do expediente</h3>
@@ -1077,7 +1084,7 @@ document.addEventListener('click', async ev => {
   if ('marca' in d) { put({ id: 'dia-' + dia, t: 'dia', d: dia, status: d.marca }); return; }
   if (d.mes) { mes = new Date(mes.getFullYear(), mes.getMonth() + +d.mes, 1); render(); return; }
   if ('agendar' in d) return edit({ t: 'tarefa', data: dia, status: ST.tarefa[0], sala: fsala === 'Todas' ? undefined : fsala });
-  if (d.tk) { const a = salaInfo(d.tk); return edit({ t: 'ticket', sala: d.tk, data: hj(), status: 'Aberto', titulo: 'Problema na ' + d.tk + (a.p.length ? ': ' + a.p.join(', ') : ''), desc: a.p.map(c => c + ': ' + a.i.itens[c] + (a.i.notas?.[c] ? ' (' + a.i.notas[c] + ')' : '')).join('\n') }); }
+  if (d.tk) { const a = (V === 'painel' ? salaTurno(d.tk) : salaInfo(d.tk)); return edit({ t: 'ticket', sala: d.tk, data: hj(), status: 'Aberto', titulo: 'Problema na ' + d.tk + (a.p.length ? ': ' + a.p.join(', ') : ''), desc: a.p.map(c => c + ': ' + a.i.itens[c] + (a.i.notas?.[c] ? ' (' + a.i.notas[c] + ')' : '')).join('\n') }); }
   if (d.new) return edit({ t: d.new, data: hj(), status: ST[d.new][0] });
   if (d.ed) return edit(get(d.ed));
   if (d.insp) return inspec(d.insp);
