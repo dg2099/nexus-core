@@ -649,6 +649,7 @@ const marca = d => get('dia-' + d)?.status;
 const OP = ['Não verificado', 'Conforme', 'Com problema', 'Pendente', 'Não aplicável'];
 const SALAS = [1, 2, 3, 4, 5, 6, 7].map(n => 'Sala 0' + n);
 
+const CAP = { 'Sala 01': 309, 'Sala 02': 166, 'Sala 03': 234, 'Sala 04': 121, 'Sala 05': 111, 'Sala 06': 111, 'Sala 07': 109 };
 let db, R = [], V = 'painel', sala = 'Sala 01', ac;
 const ler = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
 const gravar = (k, v) => { try { localStorage.setItem(k, v); return true; } catch (_) { return false; } };
@@ -730,6 +731,41 @@ function salaInfo(s, i) {
   return { i, p, verif, pct: Math.max(20, pct), cls: 'ok', color: '#22C55E', label: pct === 100 ? 'Conforme' : verif + '/' + CHK.length + ' verif.', meta: 'Última ' + br(i.data) };
 }
 
+// Sala fechada: cada abertura ou fechamento fica no histórico do registro
+const fechada = s => !!get('fech-' + s)?.fechada;
+function fechamento(s, d) {
+  const h = get('fech-' + s)?.hist || [], ate = h.filter(x => x.q.slice(0, 10) <= d).pop();
+  const noDia = h.filter(x => x.q.startsWith(d));
+  if (!ate?.fechada && !noDia.some(x => x.fechada)) return null;
+  return { aberta: !ate.fechada, motivo: h.filter(x => x.fechada && x.q.slice(0, 10) <= d).pop().motivo, hist: noDia };
+}
+function alternarSala(s) {
+  const id = 'fech-' + s, o = get(id) || { id, t: 'fech', sala: s, hist: [] };
+  const salvarEstado = (f, motivo) => put({ ...o, fechada: f, hist: [...o.hist, { q: now(), fechada: f, motivo }] });
+  if (o.fechada) { if (confirm('Reabrir a ' + s + '?')) salvarEstado(false, ''); return; }
+  modal(`<h3>Fechar ${s}</h3>` + area('Problema técnico (motivo)', 'motivo', ''), f => { const m = f.motivo.trim(); if (!m) { aviso('Informe o motivo.'); return false; } return salvarEstado(true, m); });
+}
+// Ingressos: um lançamento por exibição
+const vendas = (s, d) => of('bil').filter(x => x.sala === s && x.data === d && x.n > 0).sort((a, b) => a.q.localeCompare(b.q));
+const soma = a => a.reduce((t, x) => t + x.n, 0);
+const diaTrabalho = () => turno()?.inicio.slice(0, 10) || hj();
+const qtdOk = (v, s) => { const n = Number(v); return Number.isInteger(n) && n >= 0 && n <= CAP[s]; };
+function lancarIngressos(s) {
+  if (fechada(s)) return aviso(s + ' está fechada.');
+  modal(`<h3>Ingressos vendidos · ${s}</h3>` + inp('Data da exibição', 'data', diaTrabalho(), 'date', 'required') + inp('Quantidade (máx. ' + CAP[s] + ')', 'n', '', 'number', `min="1" max="${CAP[s]}" step="1" required`), f => {
+    if (!qtdOk(f.n, s) || !+f.n) { aviso('Use um número de 1 a ' + CAP[s] + '.'); return false; }
+    return put({ id: 'bil-' + uid(), t: 'bil', sala: s, data: f.data, q: now(), n: +f.n });
+  });
+}
+function corrigirIngressos(s) {
+  const a = of('bil').filter(x => x.sala === s && x.n > 0).sort((x, y) => (y.data + y.q).localeCompare(x.data + x.q)).slice(0, 30);
+  if (!a.length) return aviso('Nenhum lançamento na ' + s + '.');
+  modal(`<h3>Corrigir ingressos · ${s}</h3><label>Lançamento<select name="id">${a.map(x => `<option value="${x.id}">${br(x.data)} · lançado ${x.q.slice(11)} · ${x.n} ingressos</option>`).join('')}</select></label>` + inp('Quantidade correta (0 apaga)', 'n', '', 'number', `min="0" max="${CAP[s]}" step="1" required`), f => {
+    if (f.n === '' || !qtdOk(f.n, s)) { aviso('Use um número de 0 a ' + CAP[s] + '.'); return false; }
+    return put({ ...get(f.id), n: +f.n });
+  });
+}
+
 function gaugeSVG(pct, color) {
   const r = 20, circ = Math.PI * r, offset = circ * (1 - pct / 100);
   return `<svg class="gauge" viewBox="0 0 52 30">
@@ -776,7 +812,7 @@ function taskRow(x) {
 
 function renderRight() {
   const y = mes.getFullYear(), m = mes.getMonth();
-  const todos = R.filter(x => x.t !== 'cfg' && x.t !== 'dia' && x.t !== 'pauta');
+  const todos = R.filter(x => x.t !== 'cfg' && x.t !== 'dia' && x.t !== 'pauta' && x.t !== 'bil' && x.t !== 'fech');
   const hasDay = d => todos.some(x => x.t === 'exp' ? x.inicio.startsWith(d) : x.data === d);
   let cal = ['D','S','T','Q','Q','S','S'].map(d => `<span class="dw">${d}</span>`).join('') + '<span></span>'.repeat(new Date(y, m, 1).getDay());
   for (let i = 1; i <= new Date(y, m + 1, 0).getDate(); i++) {
@@ -857,11 +893,14 @@ function render() {
         <h3 class="titulo">Mapa das salas <small id="clk">${nowSec()}</small></h3>
         <div class="palco">
           <div class="mapa">
-            ${SALAS.map((s, i) => `<button class="sl ${tipo(info[i])} ${s === sala ? 'sel' : ''}" style="grid-area:s${i}" data-sala="${s}" aria-pressed="${s === sala}"><span class="arco"></span><b>${s}</b><em>${info[i].p.length ? '⚠ ' : tipo(info[i]) === 'ok' ? '✓ ' : ''}${nome(info[i])}</em></button>`).join('')}
+            ${SALAS.map((s, i) => `<button class="sl ${tipo(info[i])} ${s === sala ? 'sel' : ''}" style="grid-area:s${i}" data-sala="${s}" aria-pressed="${s === sala}"><span class="arco"></span><b>${s}</b><em>${fechada(s) ? '⛔ Fechada' : (info[i].p.length ? '⚠ ' : tipo(info[i]) === 'ok' ? '✓ ' : '') + nome(info[i])}</em></button>`).join('')}
             <div class="corredor">Corredor</div>
           </div>
           <div class="detalhe ${tipo(sa)}">
-            <h4>${sala}</h4><strong>${nome(sa)}</strong>
+            <h4>${sala}</h4><strong>${fechada(sala) ? '⛔ Fechada' : nome(sa)}</strong>
+            <div class="it"><span>Assentos</span><span>${CAP[sala]}</span></div><div class="it"><span>Vendidos hoje</span><span>${soma(vendas(sala, diaTrabalho()))}</span></div>
+            ${fechada(sala) ? '' : `<button class="btn p" data-ing="${sala}">+ Ingressos</button>`}
+            <button class="btn" data-fech="${sala}">${fechada(sala) ? 'Reabrir sala' : 'Fechar sala'}</button>
             <button class="btn p" data-insp="${sala}">Inspecionar</button>
             <button class="btn" data-tk="${sala}">Abrir ticket</button>
             ${CHK.map(c => { const v = sa.i?.itens?.[c] || 'Não verificado'; return `<div class="it"><span>${c}</span><span class="${v === 'Conforme' ? 'ok' : /problema|Pendente/.test(v) ? 'al' : 'no'}">${v === 'Conforme' ? '✓ OK' : v}</span></div>`; }).join('')}
@@ -889,7 +928,7 @@ function render() {
       <div class="task-list" id="lst">${filtrados().map(taskRow).join('') || '<div class="sala-card" style="cursor:default;color:var(--mu)">Nenhum registro encontrado.</div>'}</div>`;
   } else if (V === 'agenda') {
     const y = mes.getFullYear(), m = mes.getMonth();
-    const todos = R.filter(x => x.t !== 'cfg' && (fsala === 'Todas' || x.sala === fsala));
+    const todos = R.filter(x => !['cfg', 'bil', 'fech'].includes(x.t) && (fsala === 'Todas' || x.sala === fsala));
     const em = d => todos.filter(x => x.t === 'exp' ? x.inicio.startsWith(d) : x.data === d || (x.hist || []).some(h => h.q.startsWith(d)));
     let g = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(d => `<div class="dw">${d}</div>`).join('') + '<span></span>'.repeat(new Date(y, m, 1).getDay());
     for (let i = 1; i <= new Date(y, m + 1, 0).getDate(); i++) {
@@ -905,7 +944,7 @@ function render() {
   } else if (V === 'salas') {
     h = `<div class="page-head"><h2>Salas de Cinema</h2></div>
       <div class="salas-grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">
-        ${SALAS.map(s => salaCard(s, `<div class="sala-meta">Capacidade: ${esc(c.cap[s] || 'não informada')}</div><div class="bar" style="margin:0"><button class="btn p sm" data-insp="${s}">Inspecionar</button>${salaInfo(s).p.length ? `<button class="btn danger sm" data-tk="${s}">Abrir ticket</button>` : ''}<button class="btn sm" data-cap="${s}">Capacidade</button></div>`)).join('')}
+        ${SALAS.map(s => salaCard(s, `<div class="sala-meta">Capacidade: ${CAP[s]} assentos · Vendidos hoje: ${soma(vendas(s, diaTrabalho()))} (${vendas(s, diaTrabalho()).length} exibição(ões))</div>${fechada(s) ? `<div class="sala-meta" style="color:var(--cr);font-weight:700">⛔ FECHADA: ${esc(fechamento(s, hj())?.motivo)}</div>` : ''}<div class="bar" style="margin:0"><button class="btn p sm" data-insp="${s}">Inspecionar</button>${salaInfo(s).p.length ? `<button class="btn danger sm" data-tk="${s}">Abrir ticket</button>` : ''}${fechada(s) ? '' : `<button class="btn p sm" data-ing="${s}">+ Ingressos</button>`}<button class="btn sm" data-corr="${s}">Corrigir ingressos</button><button class="btn sm ${fechada(s) ? '' : 'danger'}" data-fech="${s}">${fechada(s) ? 'Reabrir sala' : 'Fechar sala'}</button></div>`)).join('')}
       </div>`;
   } else if (V === 'pauta') {
     const todas = of('pauta').filter(x => x.status !== 'Removido'), pend = a => a.filter(x => x.status === 'Pendente');
@@ -1030,6 +1069,20 @@ function relatorio(d) {
   par('Tickets movimentados', String(reg('ticket').length));
   if (d === hj()) { par('Tickets em aberto', String(abertos.length)); par('Tarefas pendentes', String(pend.length)); }
 
+  titulo('INGRESSOS VENDIDOS');
+  SALAS.forEach((s, i) => {
+    const v = vendas(s, d);
+    if (i) traco();
+    par(s.toUpperCase() + ' (' + CAP[s] + ')', String(soma(v)));
+    v.forEach((x, j) => par('  Exibição ' + (j + 1), String(x.n)));
+  });
+  traco('='); par('TOTAL DO DIA', String(SALAS.reduce((t, s) => t + soma(vendas(s, d)), 0)));
+
+  if (SALAS.some(s => fechamento(s, d))) {
+    titulo('SALAS FECHADAS');
+    SALAS.forEach(s => { const f = fechamento(s, d); if (!f) return; par(s, f.aberta ? 'REABERTA' : 'FECHADA'); quebra('Motivo: ' + f.motivo, '  '); f.hist.forEach(h => quebra(h.q.slice(11) + (h.fechada ? ' fechada' : ' reaberta'), '  ')); });
+  }
+
   titulo('CHECKLIST');
   if (!pautaDe(d).length) quebra('Nada registrado.');
   pautaDe(d).forEach(x => quebra(`${x.feito && x.feito <= d ? '[X]' : '[ ]'} ${x.tipo}${x.sala ? ' - ' + x.sala : ''}: ${x.texto}`) || (x.passos || []).forEach(y => quebra(`${y.ok ? '[X]' : '[ ]'} ${y.x}`, '    ')));
@@ -1071,12 +1124,16 @@ async function imprimirA4(d) {
   const salas = tabela(['Sala', ...CHK], SALAS.map(s => { const x = insp.find(y => y.sala === s); return [`<b>${s}</b>`, ...CHK.map(c => valor(x?.itens?.[c]))]; }), 'salas') + '<p class="nota">— não verificado · N/A não aplicável</p>';
   const obs = SALAS.flatMap(s => { const x = insp.find(y => y.sala === s); return x ? [...CHK.filter(c => x.notas?.[c]).map(c => [s, c, esc(x.notas[c])]), ...(x.obs ? [[s, 'Geral', esc(x.obs)]] : [])] : []; });
   const reg = t => of(t).filter(x => diaF(x).length);
+  const ingressos = tabela(['Sala', 'Assentos', 'Exibições', 'Por exibição', 'Vendidos'], [...SALAS.map(s => { const v = vendas(s, d); return [s, CAP[s], v.length, v.map(x => x.n).join(' · ') || '—', `<b>${soma(v)}</b>`]; }), ['<b>TOTAL</b>', '', SALAS.reduce((t, s) => t + vendas(s, d).length, 0), '', `<b>${SALAS.reduce((t, s) => t + soma(vendas(s, d)), 0)}</b>`]]);
+  const fechadas = SALAS.filter(s => fechamento(s, d)).map(s => { const f = fechamento(s, d); return [s, f.aberta ? 'Reaberta' : 'Fechada', esc(f.motivo), f.hist.map(h => h.q.slice(11) + (h.fechada ? ' fechada' : ' reaberta')).join('<br>') || '—']; });
   $('#print').innerHTML = `
     <header><img src="logo-cinepolis.png" alt="Cinépolis"><div><h1>Relatório Diário</h1><p>${br(d)} · ${new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long' })}</p></div></header>
     <div class="id"><p><b>Técnico de Tecnologia e Projeção:</b> Douglas D Santos</p><p><b>Emitido em:</b> ${br(hj())} às ${nowSec().slice(0, 5)}</p></div>
     ${marca(d) ? `<p><b>Situação do dia:</b> ${esc(marca(d))}</p>` : ''}
     ${secao('Expediente', exp.length ? tabela(['Entrada', 'Saída', 'Observações'], exp.map(x => [x.inicio.slice(11), x.fim ? (x.fim.startsWith(d) ? x.fim.slice(11) : br(x.fim)) : 'não registrada', esc(x.obs || '')])) : '')}
     ${secao('Resumo', `<p>Salas inspecionadas: <b>${insp.length}/${SALAS.length}</b> · Salas com alerta: <b>${insp.filter(x => probs(x).length).length}</b> · Tarefas movimentadas: <b>${reg('tarefa').length}</b> · Tickets movimentados: <b>${reg('ticket').length}</b></p>`)}
+    ${secao('Ingressos vendidos por sala', ingressos)}
+    ${fechadas.length ? secao('Salas fechadas', tabela(['Sala', 'Situação', 'Motivo', 'Movimentações do dia'], fechadas)) : ''}
     ${secao('Checklist', pautaDe(d).length ? tabela(['Tipo', 'Local', 'Descrição', 'Situação'], pautaDe(d).map(x => [x.tipo, x.sala || 'Geral', esc(x.texto) + (x.passos || []).map(y => `<br>${y.ok ? '☑' : '☐'} ${esc(y.x)}`).join(''), x.feito && x.feito <= d ? 'Feito' : 'Pendente'])) : '')}
     ${secao('Inspeção das salas', salas)}
     ${obs.length ? secao('Observações das salas', tabela(['Sala', 'Item', 'Observação'], obs)) : ''}
@@ -1090,7 +1147,7 @@ async function imprimirA4(d) {
 function baixar(nome, txt) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' })); a.download = nome; a.click(); }
 
 document.addEventListener('click', async ev => {
-  const el = ev.target.closest('[data-v],[data-new],[data-ed],[data-insp],[data-exp],[data-cap],[data-tema],[data-bk],[data-ger],[data-rel],[data-dia],[data-dia-jump],[data-mes],[data-agendar],[data-tk],[data-marca],[data-sala],[data-salvar],[data-padd],[data-pf],[data-px],[data-pl],[data-esq],[data-pi],[data-ps],[data-pn],[data-nuvem],[data-atualizar],[data-som],[data-volta]');
+  const el = ev.target.closest('[data-v],[data-new],[data-ed],[data-insp],[data-exp],[data-cap],[data-tema],[data-bk],[data-ger],[data-rel],[data-dia],[data-dia-jump],[data-mes],[data-agendar],[data-tk],[data-marca],[data-sala],[data-salvar],[data-padd],[data-pf],[data-px],[data-pl],[data-esq],[data-pi],[data-ps],[data-pn],[data-ing],[data-fech],[data-corr],[data-nuvem],[data-atualizar],[data-som],[data-volta]');
   if (!el || !db || el.closest('dialog')) return;
   const d = el.dataset;
   if (d.v) { V = d.v; q = ''; fs = d.f || 'Ativos'; scrollTo(0, 0); render(); return; }
@@ -1129,7 +1186,9 @@ document.addEventListener('click', async ev => {
   if (d.ed) return edit(get(d.ed));
   if (d.insp) return inspec(d.insp);
   if ('exp' in d) { const e = turno(); if (!e) put({ id: uid(), t: 'exp', inicio: now(), obs: '' }); else modal('<h3>Encerrar expediente</h3>' + area('Observações', 'obs', e.obs), f => put({ ...e, obs: f.obs, fim: now() })); return; }
-  if (d.cap) { const c = cfg(); return modal(inp('Capacidade da ' + d.cap, 'n', c.cap[d.cap], 'number', 'min="0"'), f => put({ ...c, cap: { ...c.cap, [d.cap]: f.n } })); }
+  if (d.ing) return lancarIngressos(d.ing);
+  if (d.fech) return alternarSala(d.fech);
+  if (d.corr) { let adm = false; try { adm = !!JSON.parse(ler('nx-sessao'))?.adm; } catch (_) {} return adm ? corrigirIngressos(d.corr) : aviso('Somente o administrador pode corrigir.'); }
   if ('tema' in d) { const c = cfg(); return put({ ...c, claro: !c.claro }); }
   if ('bk' in d) return baixar('backup-meu-controle-' + hj() + '.json', JSON.stringify(R));
   if ('ger' in d) { mostrarCupom(relatorio($('#rd').value)); gravar('nx-rel', $('#rt').value); return; }
@@ -1154,7 +1213,7 @@ document.addEventListener('change', async ev => {
   if (ev.target.id !== 'rs' || !ev.target.files[0]) return;
   try {
     const a = JSON.parse(await ev.target.files[0].text());
-    if (!Array.isArray(a) || !a.every(x => x && typeof x.id === 'string' && ['tarefa', 'ticket', 'exp', 'insp', 'cfg', 'dia', 'pauta'].includes(x.t))) throw 0;
+    if (!Array.isArray(a) || !a.every(x => x && typeof x.id === 'string' && ['tarefa', 'ticket', 'exp', 'insp', 'cfg', 'dia', 'pauta', 'bil', 'fech'].includes(x.t))) throw 0;
     if (!confirm('Restaurar ' + a.length + ' registros? Os de mesmo código serão substituídos.')) return;
     const n = a.map(x => ({ ...x, up: Date.now() }));
     await tx(s => n.forEach(x => s.put(x))); n.forEach(x => window.nuvem?.enviar(x));
