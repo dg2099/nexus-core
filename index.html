@@ -650,6 +650,10 @@ dialog { max-height: 96dvh; } dialog h3 { margin-bottom: 8px; }
   body.op .dupla > .quadro { overflow: auto; min-height: 0; padding-block: 8px; }
   body.op .sec-head, body.op main > .task-list { display: none; }
 }
+.esc-nome { font-size: 22px; color: var(--cy); }
+.esc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.esc-dia { display: flex; flex-direction: column; gap: 8px; text-align: left; cursor: pointer; color: var(--tx); }
+.esc-dia b { font-size: 22px; } .esc-dia.folga { background: #002060; color: #fff; } .esc-dia.hoje { border: 3px solid #00E5FF; }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Ubuntu:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="motion.css">
@@ -840,7 +844,7 @@ function taskRow(x) {
 
 function renderRight() {
   const y = mes.getFullYear(), m = mes.getMonth();
-  const todos = R.filter(x => x.t !== 'cfg' && x.t !== 'dia' && x.t !== 'pauta' && x.t !== 'bil' && x.t !== 'fech');
+  const todos = R.filter(x => x.t !== 'cfg' && x.t !== 'dia' && x.t !== 'pauta' && x.t !== 'bil' && x.t !== 'fech' && x.t !== 'esc');
   const hasDay = d => todos.some(x => x.t === 'exp' ? x.inicio.startsWith(d) : x.data === d);
   let cal = ['D','S','T','Q','Q','S','S'].map(d => `<span class="dw">${d}</span>`).join('') + '<span></span>'.repeat(new Date(y, m, 1).getDay());
   for (let i = 1; i <= new Date(y, m + 1, 0).getDate(); i++) {
@@ -879,7 +883,7 @@ function render() {
     ['agenda', '▦', 'Calendário'],
     ['tarefa', '✓', 'Tarefas'],
     ['ticket', '⚠', 'Tickets', openTk],
-    ['salas', '▣', 'Salas'],
+    ['salas', '▣', 'Salas'], ['escala', '◫', 'Escala semanal'],
     ['rel', '≡', 'Relatório'],
     ['dados', '⚙', 'Ajustes']
   ];
@@ -956,7 +960,7 @@ function render() {
       <div class="task-list" id="lst">${filtrados().map(taskRow).join('') || '<div class="sala-card" style="cursor:default;color:var(--mu)">Nenhum registro encontrado.</div>'}</div>`;
   } else if (V === 'agenda') {
     const y = mes.getFullYear(), m = mes.getMonth();
-    const todos = R.filter(x => !['cfg', 'bil', 'fech'].includes(x.t) && (fsala === 'Todas' || x.sala === fsala));
+    const todos = R.filter(x => !['cfg', 'bil', 'fech', 'esc'].includes(x.t) && (fsala === 'Todas' || x.sala === fsala));
     const em = d => todos.filter(x => x.t === 'exp' ? x.inicio.startsWith(d) : x.data === d || (x.hist || []).some(h => h.q.startsWith(d)));
     let g = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'].map(d => `<div class="dw">${d}</div>`).join('') + '<span></span>'.repeat(new Date(y, m, 1).getDay());
     for (let i = 1; i <= new Date(y, m + 1, 0).getDate(); i++) {
@@ -969,6 +973,8 @@ function render() {
       <div class="sec-head"><h3>${br(dia)}</h3><button class="btn p sm" data-agendar>+ Agendar neste dia</button></div>
       <div class="bar"><span>Marcar o dia:</span>${Object.entries(DIAS).map(([k, cor]) => `<button class="btn sm marca" style="--m:${cor}" data-marca="${k}">${marca(dia) === k ? '✓ ' : ''}${k}</button>`).join('')}<button class="btn sm" data-marca="">Limpar</button></div>
       <div class="task-list">${em(dia).map(x => ST[x.t] ? taskRow(x) : `<div class="task-row"><div class="task-ico">▣</div><div class="task-main"><b>${x.t === 'insp' ? 'Inspeção da ' + x.sala : 'Expediente ' + br(x.inicio) + (x.fim ? ' até ' + br(x.fim) : ' (aberto)')}</b></div></div>`).join('') || '<div class="sala-card" style="cursor:default;color:var(--mu)">Dia livre.</div>'}</div>`;
+  } else if (V === 'escala') {
+    h = telaEscala();
   } else if (V === 'salas') {
     h = `<div class="page-head"><h2>Salas de Cinema</h2></div>
       <div class="salas-grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">
@@ -1267,5 +1273,6 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.ser
 <script src="sync.js"></script>
 <script src="auth.js"></script>
 <script src="motion.js"></script>
+<script src="escala.js"></script>
 </body>
 </html>
