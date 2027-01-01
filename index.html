@@ -623,6 +623,33 @@ body.trancado > * { display: none !important; }
 @media (max-width: 719px) { .pitem > span { flex-basis: 100%; order: -1; } .pitem [data-px] { margin-left: auto; } }
 .pitem { flex-wrap: wrap; } .pitem.feito .passos { text-decoration: line-through; } .passos { flex-basis: 100%; padding-left: 16px; display: grid; gap: 4px; justify-items: start; } .passos button { background: none; border: 0; color: inherit; cursor: pointer; text-align: left; } .passos input { background: transparent; color: var(--tx); border: 0; border-bottom: 1px solid var(--bd); padding: 4px; margin-right: 6px; } .estrela { font-size: 17px; color: var(--al); }
 .esq { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; border-color: var(--al); }
+
+.sl b { font-size: 24px; } .sl small { font-size: 14px; font-weight: 500; }
+body .sl em.fech { background: #D50000; color: #fff; font-size: 18px; text-transform: uppercase; padding: 5px 14px; }
+body .sl.fechada { border: 3px solid #FF3B3B; } body .detalhe > strong.fech { color: #FF3B3B; font-size: 22px; }
+body.claro .detalhe > strong.fech { color: #C00000; }
+.marcar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.marcar button { padding: 12px 8px; border: 2px solid var(--bd); border-radius: 12px; background: transparent; color: var(--tx); cursor: pointer; }
+.marcar b, .marcar span { display: block; } .marcar span { font-size: 12px; margin-top: 4px; }
+.marcar [data-v0="Conforme"] { border-color: #22C55E; background: #22C55E33; }
+.marcar [data-v0="Com problema"] { border-color: #EF4444; background: #EF444433; }
+.marcar [data-v0="Pendente"] { border-color: #F59E0B; background: #F59E0B33; }
+dialog { max-height: 96dvh; } dialog h3 { margin-bottom: 8px; }
+@media (min-width: 1000px) {
+  body.op { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  body.op .app-nav { position: static; flex: none; padding-block: 6px; }
+  body.op main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-block: 8px; }
+  body.op main > * { margin: 0; }
+  body.op .kpi-grid, body.op .palco-cine, body.op .esq { flex: none; }
+  body.op button.kpi-card { padding: 6px 12px; gap: 0; } body.op button.kpi-card .kpi-num { font-size: 22px; } body.op .kpi-sub { display: none; }
+  body.op .palco-cine { padding: 10px 14px; } body.op .palco-cine .titulo, body.op .resumo { margin-block: 0 6px; }
+  body.op .sl { min-height: 104px; gap: 4px; padding: 4px; } body.op .sl b { font-size: clamp(22px, 2vw, 30px); } body.op .arco { display: none; }
+  body.op .detalhe { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 8px; align-content: start; padding: 10px; }
+  body.op .detalhe .btn { padding-block: 4px; } body.op .it { font-size: 12px; }
+  body.op .dupla { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  body.op .dupla > .quadro { overflow: auto; min-height: 0; padding-block: 8px; }
+  body.op .sec-head, body.op main > .task-list { display: none; }
+}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Ubuntu:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="motion.css">
@@ -643,7 +670,7 @@ const nowSec = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4)
 const hj = () => now().slice(0, 10);
 const br = s => s ? s.slice(0, 10).split('-').reverse().join('/') + (s[10] ? ' ' + s.slice(11) : '') : '';
 const ST = { tarefa: ['Não iniciada', 'Em andamento', 'Aguardando', 'Concluída', 'Cancelada'], ticket: ['Aberto', 'Em andamento', 'Aguardando', 'Resolvido', 'Cancelado'] };
-const CHK = ['Ar-condicionado', 'Projetor', 'Iluminação', 'Áudio', 'Vídeo', 'Legendas'];
+const CHK = ['Ar-condicionado', 'Projetor', 'Iluminação', 'Áudio', 'Vídeo'];
 const DIAS = { Folga: '#15803d', Falta: '#b91c1c', Treinamento: '#7e22ce', 'Férias': '#b45309' };
 const marca = d => get('dia-' + d)?.status;
 const OP = ['Não verificado', 'Conforme', 'Com problema', 'Pendente', 'Não aplicável'];
@@ -720,7 +747,7 @@ function doTurno(q) {
   const f = of('exp').map(x => x.fim).filter(Boolean).sort().pop() || '', o = turno();
   return q >= (o ? o.inicio.slice(0, 10) : hj()) + 'T00:00' && (q > f || !!(o && q >= o.inicio));
 }
-const salaTurno = s => salaInfo(s, of('insp').filter(x => x.sala === s && doTurno(x.q || x.data + 'T00:00')).sort((a, b) => (a.q || a.data).localeCompare(b.q || b.data)).pop() || null);
+const salaTurno = s => salaInfo(s, of('insp').filter(x => x.sala === s && x.data === hj()).sort((a, b) => (a.q || a.data).localeCompare(b.q || b.data)).pop() || null);
 function salaInfo(s, i) {
   if (i === undefined || typeof i === 'number') i = ult(s);
   const p = probs(i);
@@ -732,6 +759,7 @@ function salaInfo(s, i) {
 }
 
 // Sala fechada: cada abertura ou fechamento fica no histórico do registro
+const temp = i => i?.temp ? String(i.temp).replace('.', ',') + ' °C' : '';
 const fechada = s => !!get('fech-' + s)?.fechada;
 function fechamento(s, d) {
   const h = get('fech-' + s)?.hist || [], ate = h.filter(x => x.q.slice(0, 10) <= d).pop();
@@ -778,7 +806,7 @@ function gaugeSVG(pct, color) {
 }
 
 function salaCard(s, extra = '') {
-  const a = salaInfo(s);
+  const a = salaTurno(s);
   return `<div class="sala-card" data-insp="${s}"><div class="tela"></div>
     <div class="sala-top"><b>${s}</b><span class="sala-state ${a.cls}">${a.label}</span></div>
     <div class="itens">${CHK.map(c => { const v = a.i?.itens?.[c] || 'Não verificado'; const k = v === 'Conforme' ? 'ok' : v === 'Com problema' ? 'cr' : v === 'Pendente' ? 'al' : 'no'; return `<span class="${k}" title="${v}"><i>${{ ok: '✓', cr: '✕', al: '!', no: '–' }[k]}</i>${c}</span>`; }).join('')}</div>
@@ -893,12 +921,12 @@ function render() {
         <h3 class="titulo">Mapa das salas <small id="clk">${nowSec()}</small></h3>
         <div class="palco">
           <div class="mapa">
-            ${SALAS.map((s, i) => `<button class="sl ${tipo(info[i])} ${s === sala ? 'sel' : ''}" style="grid-area:s${i}" data-sala="${s}" aria-pressed="${s === sala}"><span class="arco"></span><b>${s}</b><em>${fechada(s) ? '⛔ Fechada' : (info[i].p.length ? '⚠ ' : tipo(info[i]) === 'ok' ? '✓ ' : '') + nome(info[i])}</em></button>`).join('')}
+            ${SALAS.map((s, i) => `<button class="sl ${tipo(info[i])} ${fechada(s) ? 'fechada' : ''} ${s === sala ? 'sel' : ''}" style="grid-area:s${i}" data-sala="${s}" aria-pressed="${s === sala}"><span class="arco"></span><b>${s}</b><small>${CAP[s]} assentos${temp(info[i].i) ? ' · ' + temp(info[i].i) : ''}</small><em class="${fechada(s) ? 'fech' : ''}">${fechada(s) ? '⛔ Fechada' : (info[i].p.length ? '⚠ ' : tipo(info[i]) === 'ok' ? '✓ ' : '') + nome(info[i])}</em></button>`).join('')}
             <div class="corredor">Corredor</div>
           </div>
           <div class="detalhe ${tipo(sa)}">
-            <h4>${sala}</h4><strong>${fechada(sala) ? '⛔ Fechada' : nome(sa)}</strong>
-            <div class="it"><span>Assentos</span><span>${CAP[sala]}</span></div><div class="it"><span>Vendidos hoje</span><span>${soma(vendas(sala, diaTrabalho()))}</span></div>
+            <h4>${sala}</h4><strong class="${fechada(sala) ? 'fech' : ''}">${fechada(sala) ? '⛔ Fechada' : nome(sa)}</strong>
+            <div class="it"><span>Temperatura</span><span>${temp(sa.i) || '—'}</span></div><div class="it"><span>Assentos</span><span>${CAP[sala]}</span></div><div class="it"><span>Vendidos hoje</span><span>${soma(vendas(sala, hj()))}</span></div>
             ${fechada(sala) ? '' : `<button class="btn p" data-ing="${sala}">+ Ingressos</button>`}
             <button class="btn" data-fech="${sala}">${fechada(sala) ? 'Reabrir sala' : 'Fechar sala'}</button>
             <button class="btn p" data-insp="${sala}">Inspecionar</button>
@@ -944,7 +972,7 @@ function render() {
   } else if (V === 'salas') {
     h = `<div class="page-head"><h2>Salas de Cinema</h2></div>
       <div class="salas-grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">
-        ${SALAS.map(s => salaCard(s, `<div class="sala-meta">Capacidade: ${CAP[s]} assentos · Vendidos hoje: ${soma(vendas(s, diaTrabalho()))} (${vendas(s, diaTrabalho()).length} exibição(ões))</div>${fechada(s) ? `<div class="sala-meta" style="color:var(--cr);font-weight:700">⛔ FECHADA: ${esc(fechamento(s, hj())?.motivo)}</div>` : ''}<div class="bar" style="margin:0"><button class="btn p sm" data-insp="${s}">Inspecionar</button>${salaInfo(s).p.length ? `<button class="btn danger sm" data-tk="${s}">Abrir ticket</button>` : ''}${fechada(s) ? '' : `<button class="btn p sm" data-ing="${s}">+ Ingressos</button>`}<button class="btn sm" data-corr="${s}">Corrigir ingressos</button><button class="btn sm ${fechada(s) ? '' : 'danger'}" data-fech="${s}">${fechada(s) ? 'Reabrir sala' : 'Fechar sala'}</button></div>`)).join('')}
+        ${SALAS.map(s => salaCard(s, `<div class="sala-meta">Capacidade: ${CAP[s]} assentos · Vendidos hoje: ${soma(vendas(s, hj()))} (${vendas(s, hj()).length} exibição(ões))</div>${fechada(s) ? `<div class="sala-meta" style="color:var(--cr);font-weight:700">⛔ FECHADA: ${esc(fechamento(s, hj())?.motivo)}</div>` : ''}<div class="bar" style="margin:0"><button class="btn p sm" data-insp="${s}">Inspecionar</button>${salaInfo(s).p.length ? `<button class="btn danger sm" data-tk="${s}">Abrir ticket</button>` : ''}${fechada(s) ? '' : `<button class="btn p sm" data-ing="${s}">+ Ingressos</button>`}<button class="btn sm" data-corr="${s}">Corrigir ingressos</button><button class="btn sm ${fechada(s) ? '' : 'danger'}" data-fech="${s}">${fechada(s) ? 'Reabrir sala' : 'Fechar sala'}</button></div>`)).join('')}
       </div>`;
   } else if (V === 'pauta') {
     const todas = of('pauta').filter(x => x.status !== 'Removido'), pend = a => a.filter(x => x.status === 'Pendente');
@@ -1010,8 +1038,19 @@ function edit(o) {
 }
 function inspec(s, data = hj()) {
   const id = 'insp-' + data + s, o = get(id) || { id, t: 'insp', sala: s, data, itens: {}, notas: {} };
-  modal(`<h3>Inspeção · ${s} · ${br(data)}</h3>${CHK.map((c, i) => `<label>${c}${sel('i' + i, OP, o.itens[c])}<input name="o${i}" placeholder="Observação" value="${esc(o.notas[c])}"></label>`).join('')}${area('Observações e pendências', 'obs', o.obs)}`, f => put({ ...o, q: now(), obs: f.obs, itens: Object.fromEntries(CHK.map((c, i) => [c, f['i' + i]])), notas: Object.fromEntries(CHK.map((c, i) => [c, f['o' + i]])) }));
+  modal(`<h3>Inspeção · ${s} · ${br(data)}</h3>${inp('Temperatura do ar (°C)', 'temp', o.temp || '', 'number', 'min="10" max="40" step="0.5" inputmode="decimal"')}<div class="marcar">${CHK.map((c, i) => { const v = o.itens[c] || OP[0]; return `<button type="button" data-ciclo data-v0="${v}"><b>${c}</b><span>${v}</span></button><input type="hidden" name="i${i}" value="${v}">`; }).join('')}</div>${inp('Observação (opcional)', 'obs', o.obs || '')}`,
+    f => put({ ...o, q: now(), temp: f.temp, obs: f.obs, itens: Object.fromEntries(CHK.map((c, i) => [c, f['i' + i]])) }));
 }
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-ciclo]'); if (!b) return;
+  const v = OP[(OP.indexOf(b.dataset.v0) + 1) % OP.length];
+  b.dataset.v0 = b.nextElementSibling.value = b.querySelector('span').textContent = v;
+});
+// Virada do dia: redesenha zerado; o histórico continua no banco
+let hojeAtual = hj();
+const virada = () => { if (db && hj() !== hojeAtual) { hojeAtual = dia = hj(); rdata = ''; mes = new Date(); render(); } };
+setInterval(virada, 1000);
+document.addEventListener('visibilitychange', virada);
 const LARG = 32;
 const vazio = () => ({ tipo: 'Afazer', sala: '', texto: '', prazo: '', hora: '', rep: 'Não repete', imp: false });
 let prasc = vazio(), plista = 'Meu Dia';
@@ -1093,6 +1132,7 @@ function relatorio(d) {
     if (i) traco();
     par(s.toUpperCase(), !x ? 'NÃO INSPEC.' : probs(x).length ? 'ATENÇÃO' : 'INSPECIONADA');
     if (!x) return;
+    if (x.temp) par('  Temperatura', temp(x));
     CHK.forEach(c => { const v = x.itens[c] || 'Não verificado'; par('  ' + c, v === 'Conforme' ? 'OK' : v); if (x.notas?.[c]) quebra('> ' + x.notas[c], '    '); });
     if (x.obs) quebra('Obs: ' + x.obs, '  ');
   });
