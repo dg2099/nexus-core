@@ -53,6 +53,13 @@ async function lerEscala(img, ler, novo, ano) {
     dias.push({ data: iso, status, entrada, ini, fim, saida });
   }
   if (!dias.length) throw new Error('não encontrei as colunas de Entrada e Saída');
+  if (dias.length === 7) {
+    const soma = (d, n) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + n); return x.toLocaleDateString('en-CA'); };
+    const votos = {};
+    dias.forEach((d, i) => { if (d.data) { const b = soma(d.data, -i); votos[b] = (votos[b] || 0) + 1; } });
+    const [melhor] = Object.entries(votos).sort((a, b) => b[1] - a[1]);
+    if (melhor && melhor[1] >= 3) dias.forEach((d, i) => d.data = soma(melhor[0], i));
+  }
   return dias;
 }
 
@@ -68,7 +75,7 @@ else {
     // semana de domingo a sábado
     const ini = new Date((base || hj()) + 'T12:00'); if (!base) ini.setDate(ini.getDate() - ini.getDay());
     const semana = [...Array(7)].map((_, i) => { const d = new Date(ini); d.setDate(d.getDate() + i); return d.toLocaleDateString('en-CA'); });
-    return `<div class="page-head"><h2>Escala semanal</h2><label class="btn p">Nova Escala da Semana<input type="file" id="escfile" accept="image/*" multiple hidden></label></div>
+    return `<div class="page-head"><h2>Escala semanal <small>v27</small></h2><label class="btn p">Nova Escala da Semana<input type="file" id="escfile" accept="image/*" multiple hidden></label></div>
       <h3 class="esc-nome">${NOME_ESCALA}</h3><p role="status">${lendo}</p>
       <div class="bar"><button class="btn sm" data-sem="-7">◀ Semana anterior</button><button class="btn sm" data-sem="0">Semana atual</button><button class="btn sm" data-sem="7">Próxima semana ▶</button></div>
       <div class="esc-grid">${semana.map(d => { const x = todos.find(y => y.data === d); return `<button class="quadro esc-dia ${x && x.status !== 'Trabalho' ? 'folga' : ''} ${d === hj() ? 'hoje' : ''}" data-esc="${d}"><small>${new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long' })} ${br(d).slice(0, 5)}</small>${!x ? '<b>—</b>' : x.status !== 'Trabalho' ? `<b>${x.status}</b>` : `<b>${x.entrada || '??'} – ${x.saida || '??'}</b><span>Intervalo ${x.ini || '??'} – ${x.fim || '??'}</span>`}</button>`; }).join('')}</div>
