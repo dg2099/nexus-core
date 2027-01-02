@@ -59,16 +59,18 @@ async function lerEscala(img, ler, novo, ano) {
 if (typeof module !== 'undefined') module.exports = lerEscala;
 else {
   let lendo = '';
+  let base = ''; // primeiro dia exibido; vazio = semana atual
   const novo = (w, h) => Object.assign(document.createElement('canvas'), { width: Math.round(w), height: Math.round(h) });
   // o ano que deixa o mês mais perto de hoje (vale para a virada dez/jan)
   const ano = m => { const h = new Date(), d = m - h.getMonth(); return h.getFullYear() + (d > 6 ? -1 : d < -6 ? 1 : 0); };
   window.telaEscala = () => {
     const todos = of('esc').sort((a, b) => a.data.localeCompare(b.data));
     // semana de domingo a sábado
-    const ini = new Date(hj() + 'T12:00'); ini.setDate(ini.getDate() - ini.getDay());
+    const ini = new Date((base || hj()) + 'T12:00'); if (!base) ini.setDate(ini.getDate() - ini.getDay());
     const semana = [...Array(7)].map((_, i) => { const d = new Date(ini); d.setDate(d.getDate() + i); return d.toLocaleDateString('en-CA'); });
     return `<div class="page-head"><h2>Escala semanal</h2><label class="btn p">Nova Escala da Semana<input type="file" id="escfile" accept="image/*" multiple hidden></label></div>
       <h3 class="esc-nome">${NOME_ESCALA}</h3><p role="status">${lendo}</p>
+      <div class="bar"><button class="btn sm" data-sem="-7">◀ Semana anterior</button><button class="btn sm" data-sem="0">Semana atual</button><button class="btn sm" data-sem="7">Próxima semana ▶</button></div>
       <div class="esc-grid">${semana.map(d => { const x = todos.find(y => y.data === d); return `<button class="quadro esc-dia ${x && x.status !== 'Trabalho' ? 'folga' : ''} ${d === hj() ? 'hoje' : ''}" data-esc="${d}"><small>${new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long' })} ${br(d).slice(0, 5)}</small>${!x ? '<b>—</b>' : x.status !== 'Trabalho' ? `<b>${x.status}</b>` : `<b>${x.entrada || '??'} – ${x.saida || '??'}</b><span>Intervalo ${x.ini || '??'} – ${x.fim || '??'}</span>`}</button>`; }).join('')}</div>
       <p style="color:var(--mu)">Confira os horários com a planilha. Toque em um dia para corrigir.</p>`;
   };
@@ -82,16 +84,23 @@ else {
       if (!window.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'; s.onload = ok; s.onerror = () => no(new Error('sem internet para carregar o leitor')); document.head.append(s); });
       w = await Tesseract.createWorker('por');
       const ler = async (c, psm) => { await w.setParameters({ tessedit_pageseg_mode: psm }); return (await w.recognize(c)).data; };
-      let n = 0;
+      const lidas = [];
       for (const f of arqs) {
         const img = await createImageBitmap(f);
-        for (const d of await lerEscala(img, ler, novo, ano)) if (d.data) { await put({ id: 'esc-' + d.data, t: 'esc', ...d }); n++; }
+        for (const d of await lerEscala(img, ler, novo, ano)) if (d.data) { await put({ id: 'esc-' + d.data, t: 'esc', ...d }); lidas.push(d.data); }
       }
-      aviso2(n ? n + ' dia(s) lidos.' : 'Não consegui ler as datas. Envie um print mais nítido.');
+      lidas.sort(); if (lidas.length) base = lidas[0]; // mostra a semana enviada
+      aviso2(lidas.length ? `${lidas.length} dia(s) lidos: ${br(lidas[0])} a ${br(lidas[lidas.length - 1])}.` : 'Não consegui ler as datas. Envie um print mais nítido.');
     } catch (e) { aviso2('Não foi possível ler: ' + e.message); }
     finally { w?.terminate(); }
   });
   document.addEventListener('click', ev => {
+    const s = ev.target.closest('[data-sem]');
+    if (s) {
+      const p = +s.dataset.sem, d = new Date((base || hj()) + 'T12:00');
+      if (!base) d.setDate(d.getDate() - d.getDay());
+      d.setDate(d.getDate() + p); base = p ? d.toLocaleDateString('en-CA') : ''; lendo = ''; render(); return;
+    }
     const b = ev.target.closest('[data-esc]'); if (!b) return;
     const d = b.dataset.esc, x = get('esc-' + d) || {};
     modal(`<h3>Escala · ${br(d)}</h3><label>Situação${sel('status', ['Trabalho', 'Folga', 'Folga concedida', 'Licença'], x.status)}</label>${inp('Entrada', 'entrada', x.entrada || '', 'time')}${inp('Início do intervalo', 'ini', x.ini || '', 'time')}${inp('Fim do intervalo', 'fim', x.fim || '', 'time')}${inp('Saída', 'saida', x.saida || '', 'time')}`, f => put({ id: 'esc-' + d, t: 'esc', data: d, ...f }));
